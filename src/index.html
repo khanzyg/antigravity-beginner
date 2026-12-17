@@ -544,6 +544,46 @@ button.act.primary,button.act.launch{background-size:220% 100%;animation:gradSli
 @keyframes trailFade{to{transform:translate(-50%,-140%) scale(.15);opacity:0}}
 @media(prefers-reduced-motion:reduce){#dust,#grain,.blob{display:none}}
 
+
+/* ===== 안티그래비티 채팅 내장 ===== */
+.chatCard{margin-top:18px}
+.chatHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chatHead .live{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.liveDot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}
+.liveDot.on{background:var(--green);box-shadow:0 0 12px var(--green);animation:orbPulse 1.8s ease-in-out infinite}
+.chatLog{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow:auto;
+  padding:18px 4px 8px;scroll-behavior:smooth}
+.msg{max-width:86%;padding:15px 18px;border-radius:20px;line-height:1.68;font-size:15.5px;
+  white-space:pre-wrap;overflow-wrap:anywhere;animation:msgIn .45s var(--ease-spring) both}
+@keyframes msgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.msg.me{align-self:flex-end;color:#04121a;font-weight:600;border-bottom-right-radius:6px;
+  background:linear-gradient(130deg,var(--mint),var(--sky));box-shadow:0 14px 34px rgba(56,189,248,.30)}
+.msg.agent{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid var(--line-soft);
+  border-bottom-left-radius:6px;backdrop-filter:blur(10px)}
+.msg.agent .who{display:block;font-size:12px;font-weight:900;color:var(--mint);margin-bottom:6px;letter-spacing:.4px}
+.msg.err{align-self:flex-start;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.45)}
+.toolChip{align-self:flex-start;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);
+  border-radius:999px;padding:7px 13px;animation:msgIn .4s var(--ease-out) both}
+.typing{display:inline-flex;gap:6px;padding:6px 2px}
+.typing i{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:typeBounce 1.1s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.15s;background:var(--cyan)}
+.typing i:nth-child(3){animation-delay:.3s;background:var(--pink)}
+@keyframes typeBounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-7px);opacity:1}}
+.chatInput{display:flex;gap:11px;margin-top:14px}
+.chatInput input{flex:1;min-width:0;border-radius:16px;border:1px solid var(--line);
+  background:rgba(3,6,20,.58);color:var(--text);padding:16px 18px;font-size:16.5px;font-family:inherit;outline:none;
+  transition:border-color .2s,box-shadow .25s}
+.chatInput input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(94,234,212,.22),0 0 30px rgba(94,234,212,.16)}
+.chatInput button{flex:none;border:none;cursor:pointer;border-radius:16px;padding:0 24px;
+  font-size:16px;font-weight:900;font-family:inherit;color:#04121a;
+  background:linear-gradient(120deg,var(--mint),var(--sky));transition:transform .16s var(--ease-out),filter .16s}
+.chatInput button:hover{filter:brightness(1.09)}
+.chatInput button:active{transform:scale(.96)}
+.chatInput button:disabled{opacity:.45;cursor:wait}
+.chatInput button.stop{background:linear-gradient(120deg,#fda4af,#fb7185)}
+body[data-layout="paper"] .msg.agent{background:#fffdf6}
+body[data-layout="terminal"] .msg,body[data-layout="hud"] .msg,body[data-layout="swordsman"] .msg{border-radius:4px}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
@@ -634,8 +674,9 @@ button.act.primary,button.act.launch{background-size:220% 100%;animation:gradSli
       <p class="hint">적는 대로 자동으로 조립돼요. 이걸 그대로 복사해서 안티그래비티에 붙여넣으면 됩니다.</p>
       <pre id="preview"></pre>
       <div class="actions">
-        <button class="act primary" id="btnCopy">📋 프롬프트 복사</button>
-        <button class="act launch" id="btnLaunch">🚀 안티그래비티 열기</button>
+        <button class="act primary" id="btnSendNow">🚀 바로 시키기</button>
+        <button class="act ghost" id="btnCopy">📋 프롬프트 복사</button>
+        <button class="act launch" id="btnLaunch">🪟 안티그래비티 앱 열기</button>
         <button class="act ghost" id="btnFolder">📁 작업 폴더 열기</button>
         <button class="act green" id="btnDone">✅ 작업 완료로 기록</button>
       </div>
@@ -646,6 +687,23 @@ button.act.primary,button.act.launch{background-size:220% 100%;animation:gradSli
       </div>
     </section>
   </div>
+
+
+  <section class="card chatCard" data-enter style="--d:.34s" id="chatCard">
+    <div class="chatHead">
+      <h2>💬 안티그래비티랑 바로 대화</h2>
+      <span class="live"><span class="liveDot" id="agyDot"></span><span id="agyStatus">연결 확인 중…</span></span>
+    </div>
+    <p class="hint">따로 열 필요 없어요. 여기서 시키면 안티그래비티가 일하고, 결과가 이 채팅창으로 바로 와요.</p>
+    <div class="chatLog" id="chatLog">
+      <div class="msg agent"><span class="who">🚀 안티그래비티</span>안녕하세요! 위에 일을 적고 “바로 시키기”를 누르거나, 아래에 그냥 편하게 말 걸어주세요.</div>
+    </div>
+    <div class="chatInput">
+      <input id="chatText" type="text" placeholder="예) 바탕화면 사진 정리해줘 / 방금 거 이어서 해줘">
+      <button id="btnChatSend">보내기</button>
+      <button id="btnChatStop" class="stop" style="display:none">멈추기</button>
+    </div>
+  </section>
 
   <footer data-enter style="--d:.36s">이 앱은 지시문을 만들어 주는 운전석이에요. 실제 작업은 안티그래비티가 합니다.<br>
   토큰·비밀번호는 이 앱에 넣지 마세요. 로그인은 안티그래비티에서 직접 하세요.</footer>
@@ -1157,6 +1215,100 @@ catch(e){ applyLayout('cockpit',false); }
     }
   });
 })();
+
+
+/* ===== 안티그래비티 채팅 (agy 스트리밍) ===== */
+let conversationId = null;
+try{ conversationId = localStorage.getItem('agy-conversation') || null; }catch(e){}
+let chatBusy = false, streamMsg = null, streamText = '';
+function chatScroll(){ const log=$('chatLog'); log.scrollTop = log.scrollHeight; }
+function addMsg(cls, text, who){
+  const d=document.createElement('div'); d.className='msg '+cls;
+  if(who){ const w=document.createElement('span'); w.className='who'; w.textContent=who; d.appendChild(w); }
+  d.appendChild(document.createTextNode(text));
+  $('chatLog').appendChild(d); chatScroll(); return d;
+}
+function addToolChip(text){
+  const d=document.createElement('div'); d.className='toolChip'; d.textContent=text;
+  $('chatLog').appendChild(d); chatScroll();
+}
+async function checkAgy(){
+  if(!window.cockpit?.agyCheck){ $('agyStatus').textContent='앱에서만 연결돼요'; return; }
+  const r = await window.cockpit.agyCheck();
+  $('agyDot').classList.toggle('on', !!r.ok);
+  $('agyStatus').textContent = r.ok ? ('연결됨 '+(r.version||'')) : 'agy 설치·로그인 필요';
+}
+checkAgy();
+if(window.cockpit?.onAgyEvent){
+  window.cockpit.onAgyEvent(ev=>{
+    if(ev.event==='step_update'){
+      const su=ev.step_update||{};
+      if(su.step_type==='tool' && su.state==='ACTIVE' && su.tool_name){
+        addToolChip('🛠️ '+(su.tool_name)+' 하는 중…');
+      }
+      if(su.text_delta){
+        if(!streamMsg){ streamText=''; streamMsg=addMsg('agent','','🚀 안티그래비티'); }
+        streamText += su.text_delta;
+        streamMsg.childNodes[1].textContent = streamText;
+        chatScroll();
+      }
+    }
+    if(ev.event==='raw' && ev.text) addToolChip(ev.text.slice(0,120));
+  });
+}
+async function sendToAgy(prompt, displayText){
+  if(chatBusy){ toast('⏳ 지금 작업 중이에요. 끝나면 보내주세요.'); return; }
+  if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return; }
+  chatBusy=true; streamMsg=null; streamText='';
+  addMsg('me', displayText || prompt);
+  const typing=addMsg('agent','','🚀 안티그래비티');
+  typing.childNodes[1].remove();
+  const t=document.createElement('span'); t.className='typing'; t.innerHTML='<i></i><i></i><i></i>';
+  typing.appendChild(t); chatScroll();
+  $('btnChatSend').disabled=true; $('btnChatStop').style.display='';
+  setState('working');
+  $('chatCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const r = await window.cockpit.agySend(prompt, conversationId);
+  typing.remove();
+  chatBusy=false; $('btnChatSend').disabled=false; $('btnChatStop').style.display='none';
+  if(r.conversationId){
+    conversationId=r.conversationId;
+    try{ localStorage.setItem('agy-conversation',conversationId); }catch(e){}
+  }
+  if(r.ok){
+    if(!streamMsg && r.response) addMsg('agent', r.response, '🚀 안티그래비티');
+    if(streamMsg && r.response && streamText.trim()!==r.response.trim()){
+      streamMsg.childNodes[1].textContent = r.response;
+    }
+    setState('done'); burst();
+    toast('✅ 안티그래비티가 일을 마쳤어요!');
+  }else{
+    setState('idle');
+    let msg = r.error || '뭔가 막혔어요.';
+    if(r.notFound) msg += '\n\n설치 방법: PowerShell을 열고 아래 한 줄을 붙여넣으면 돼요.\nirm https://antigravity.google/cli/install.ps1 | iex';
+    if(r.auth) msg += '\n\n아래 “로그인 창 열기”를 누르면 터미널이 열려요. 거기서 한 번만 로그인하고 창을 닫은 뒤, 다시 보내주세요.';
+    addMsg('err', msg);
+    if(r.auth){
+      const b=document.createElement('button'); b.className='chip'; b.textContent='🔑 로그인 창 열기';
+      b.onclick=async()=>{ await window.cockpit.agyLogin(); toast('터미널에서 로그인하고 창을 닫아주세요.'); };
+      $('chatLog').appendChild(b); chatScroll();
+    }
+    checkAgy();
+  }
+  streamMsg=null;
+}
+$('btnSendNow').onclick = ()=>{
+  const task=$('task').value.trim();
+  if(!task){ toast('✍️ 먼저 하고 싶은 일을 적어주세요.'); $('task').focus(); return; }
+  sendToAgy(buildPrompt(), task);
+};
+$('btnChatSend').onclick = ()=>{
+  const v=$('chatText').value.trim(); if(!v) return;
+  $('chatText').value='';
+  sendToAgy(v, v);
+};
+$('chatText').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnChatSend').click(); });
+$('btnChatStop').onclick = async ()=>{ await window.cockpit?.agyStop(); toast('🛑 멈추는 중…'); };
 
 renderTypes(); renderChips(); refresh(); loadHistory();
 </script>
