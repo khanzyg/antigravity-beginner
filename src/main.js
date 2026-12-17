@@ -221,8 +221,9 @@ ipcMain.handle('agy-check', async () => {
     setTimeout(() => { try { p.kill(); } catch (e) {} resolve({ ok: false }); }, 8000);
   });
 });
+let agyStopped=false;
 ipcMain.handle('agy-stop', () => {
-  if (agyProc) { try { agyProc.kill(); } catch (e) {} agyProc = null; return { ok: true }; }
+  if (agyProc) { agyStopped=true; try { agyProc.kill(); } catch (e) {} return { ok: true }; }
   return { ok: false };
 });
 ipcMain.handle('agy-send', async (e, payload) => {
@@ -233,6 +234,7 @@ ipcMain.handle('agy-send', async (e, payload) => {
   const args = ['-p', prompt, '--output-format', 'stream-json'];
   if (payload?.allow !== false) args.push('--dangerously-skip-permissions');
   if (payload?.conversationId) args.push('--conversation', String(payload.conversationId));
+  agyStopped=false;
   return new Promise(resolve => {
     let buf = '', stderr = '', final = null, settled = false;
     const done = (r) => { if (!settled) { settled = true; agyProc = null; resolve(r); } };
@@ -266,7 +268,8 @@ ipcMain.handle('agy-send', async (e, payload) => {
           : '실행 오류: ' + err.message });
     });
     agyProc.on('close', code => {
-      if (final) {
+      if (agyStopped) { done({ ok: true, stopped: true, response: '멈췄어요. 하던 작업은 여기서 중단했어요.' }); }
+      else if (final) {
         done({ ok: final.status === 'SUCCESS', conversationId: final.conversation_id,
                response: final.response || '', error: final.error || '' });
       } else {

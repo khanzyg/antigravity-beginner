@@ -1571,13 +1571,45 @@ if(window.cockpit?.onAgyEvent){
       if(su.text_delta){
         if(!streamMsg){ streamText=''; streamMsg=addMsg('agent','','🚀 안티그래비티'); }
         streamText += su.text_delta;
-        streamMsg.childNodes[1].textContent = streamText;
+        streamMsg.childNodes[1].innerHTML = mdLite(streamText);
         chatScroll();
       }
     }
     if(ev.event==='raw' && ev.text) addMsg('agent', ev.text.slice(0,300), '🚀 안티그래비티');
   });
 }
+
+/* CHOICE FIX 2 — 선택지 버튼 + 의견창 */
+function detectChoices(text){
+  if(!text) return [];
+  const lettered=[...new Set([...text.matchAll(/(?:^|\n)\s*(?:\d+[.)]\s*)?\*\*([A-D]안)[^*]*\*\*/g)].map(m=>m[1]))];
+  if(lettered.length>=2) return lettered.slice(0,4).map(l=>l+' 승인');
+  const quoted=[...new Set([...text.matchAll(/-\s*\*\*"([^"]{2,40})"\*\*/g)].map(m=>m[1]))];
+  if(quoted.length>=2) return quoted.slice(0,4);
+  const numbered=[...text.matchAll(/(?:^|\n)\s*([1-4])[.)]\s*\*\*([^*]{2,40})\*\*/g)];
+  if(numbered.length>=2 && numbered.length<=4) return numbered.map(m=>m[1]+'번 '+m[2].trim());
+  return [];
+}
+function addChoiceBar(text){
+  const choices=detectChoices(text);
+  if(!choices.length) return;
+  const bar=document.createElement('div'); bar.className='choiceBar';
+  bar.innerHTML='<div class="cbTitle">👇 골라서 눌러주세요</div><div class="choiceBtns"></div>'+
+    '<div class="opinionRow"><input placeholder="다른 의견이 있으면 여기 적어주세요"><button>의견 보내기</button></div>';
+  const btns=bar.querySelector('.choiceBtns');
+  const lock=()=>bar.querySelectorAll('button').forEach(b=>b.disabled=true);
+  choices.forEach(c=>{
+    const b=document.createElement('button'); b.className='choiceBtn'; b.textContent=c;
+    b.onclick=()=>{ lock(); b.textContent='✓ '+c; sendToAgy(c,c); };
+    btns.appendChild(b);
+  });
+  const input=bar.querySelector('input'), sendBtn=bar.querySelector('.opinionRow button');
+  const sendOpinion=()=>{ const v=input.value.trim(); if(!v) return; lock(); sendToAgy(v,v); };
+  sendBtn.onclick=sendOpinion;
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') sendOpinion(); });
+  $('chatLog').appendChild(bar); chatScroll();
+}
+
 async function sendToAgy(prompt, displayText){
   if(chatBusy){ toast('⏳ 지금 작업 중이에요. 끝나면 보내주세요.'); return; }
   if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return; }
@@ -1600,9 +1632,11 @@ async function sendToAgy(prompt, displayText){
   if(r.ok){
     if(!streamMsg && r.response) addMsg('agent', r.response, '🚀 안티그래비티');
     if(streamMsg && r.response && streamText.trim()!==r.response.trim()){
-      streamMsg.childNodes[1].textContent = r.response;
+      streamMsg.childNodes[1].innerHTML = mdLite(r.response);
     }
     setState('done'); burst();
+    document.querySelectorAll('.toolChip .spin').forEach(el=>el.remove());
+    addChoiceBar(r.response||streamText);
     toast('✅ 안티그래비티가 일을 마쳤어요!');
   }else{
     setState('idle');
