@@ -7,6 +7,7 @@
     },
     "files": [
       "src/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "nsis": {
@@ -18,12 +19,15 @@
       ],
       "language": "1042",
       "oneClick": false,
-      "shortcutName": "안티그래비티 초짜 운전석"
+      "shortcutName": "안티그래비티 초짜 운전석",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "productName": "안티그래비티 초짜 운전석",
     "win": {
       "artifactName": "Antigravity-Beginner-Setup-${version}.exe",
-      "signAndEditExecutable": false,
+      "signAndEditExecutable": true,
       "target": [
         {
           "arch": [
@@ -48,5 +52,5 @@
     "pack": "electron-builder --win dir --x64",
     "start": "electron ."
   },
-  "version": "2.3.1"
+  "version": "2.3.2"
 }
