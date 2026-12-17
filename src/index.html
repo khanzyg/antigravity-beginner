@@ -677,6 +677,89 @@ body[data-layout="cafe"] .types{grid-template-columns:repeat(3,1fr)}
   body[data-layout="silk"] .grid,body[data-layout="swordsman"] .grid,body[data-layout="hud"] .grid{grid-template-columns:1fr}
 }
 
+
+/* ============================================================
+   MASTERPIECE 2 — 포스터 히어로 + 떠 있는 유리 패널 + 채팅 주인공
+   canvas-design: 훅 한 개 크게 / cinematic: 키라이트+피사계 심도
+   kinetic: 거대 타이포 / frontend: 한 화면 한 주인공(채팅)
+   ============================================================ */
+.wrap{max-width:1360px;padding-top:10px}
+header{min-height:46vh;align-content:center;padding:38px 6px 30px;position:relative}
+header::before{content:"";position:absolute;inset:6% -4% auto;height:78%;border-radius:44px;
+  background:linear-gradient(140deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%,rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  box-shadow:0 40px 100px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35);z-index:-1}
+.logo{width:168px;height:168px;border-radius:44px;font-size:84px;
+  animation:heroFloat 5s ease-in-out infinite;
+  box-shadow:0 34px 80px rgba(0,0,0,.55),0 0 70px rgba(94,234,212,.35),inset 0 2px 0 rgba(255,255,255,.5)}
+@keyframes heroFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
+h1{font-size:clamp(52px,7.2vw,96px);letter-spacing:-3px;line-height:1.02}
+.sub{font-size:20px;max-width:720px}
+.status{min-width:240px;padding:24px 28px 20px;border-radius:30px}
+.orbWrap{width:112px;height:112px}
+.orb{inset:20px}
+.status b{font-size:21px}
+.themeBar,.layoutBar{border-radius:22px;padding:16px 20px}
+.swatch{width:42px;height:42px}
+.layoutBtn{padding:11px 17px;font-size:14.5px}
+.kpi{padding:18px 22px;border-radius:22px}
+.kpi b{font-size:24px}
+.step{padding:19px 22px;font-size:16.5px;border-radius:20px}
+.grid{gap:22px}
+.card{border-radius:32px;padding:30px;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 60%);
+  box-shadow:0 36px 90px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.28)}
+.card h2{font-size:26px;letter-spacing:-.8px}
+.types{gap:14px}
+.type{padding:26px 12px 20px;border-radius:26px}
+.type .ic{font-size:46px;margin-bottom:12px}
+.type b{font-size:19px}
+.type:nth-child(1){background:linear-gradient(150deg,rgba(244,114,182,.24),rgba(255,255,255,.04))}
+.type:nth-child(2){background:linear-gradient(150deg,rgba(251,191,36,.22),rgba(255,255,255,.04))}
+.type:nth-child(3){background:linear-gradient(150deg,rgba(56,189,248,.24),rgba(255,255,255,.04))}
+.type:nth-child(4){background:linear-gradient(150deg,rgba(74,222,128,.22),rgba(255,255,255,.04))}
+.type:nth-child(5){background:linear-gradient(150deg,rgba(167,139,250,.24),rgba(255,255,255,.04))}
+.type:nth-child(6){background:linear-gradient(150deg,rgba(251,146,60,.22),rgba(255,255,255,.04))}
+textarea{min-height:168px;font-size:22px;border-radius:26px;padding:24px}
+button.act{padding:23px 16px;font-size:19px;border-radius:22px}
+.chatCard{margin-top:24px;padding:34px;border-radius:36px;
+  background:linear-gradient(155deg,rgba(94,234,212,.14),rgba(255,255,255,.04) 45%,rgba(244,114,182,.12))}
+.chatCard h2{font-size:30px}
+.chatLog{max-height:640px;gap:16px}
+.msg{font-size:17px;padding:19px 23px;border-radius:26px;max-width:82%}
+.chatInput input{padding:20px 24px;font-size:18px;border-radius:20px}
+.chatInput button{padding:0 34px;font-size:18px;border-radius:20px}
+pre#preview{font-size:16px;border-radius:26px;padding:24px}
+@media(max-width:980px){
+  header{min-height:auto;padding:26px 4px}
+  .logo{width:104px;height:104px;border-radius:30px}
+  h1{font-size:clamp(38px,10vw,58px)}
+  .status{margin-left:0}
+}
+/* 레이아웃별 히어로 변형 — 느낌이 진짜 갈린다 */
+body[data-layout="silk"] header{min-height:38vh}
+body[data-layout="silk"] h1{font-size:clamp(40px,5.4vw,68px);letter-spacing:0}
+body[data-layout="silk"] .logo{width:120px;height:120px;border-radius:50%}
+body[data-layout="swordsman"] h1{transform:skewX(-6deg)}
+body[data-layout="swordsman"] header::before{clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);border-radius:0}
+body[data-layout="candy"] .logo{border-radius:50%}
+body[data-layout="candy"] header::before{border-radius:60px}
+body[data-layout="terminal"] header{min-height:auto}
+body[data-layout="terminal"] header::before{border-radius:0;background:rgba(0,20,8,.7)}
+body[data-layout="terminal"] h1{font-size:clamp(34px,4.6vw,54px)}
+body[data-layout="terminal"] .logo{width:96px;height:96px;border-radius:0}
+body[data-layout="arcade"] header::before{border:3px solid var(--mint);box-shadow:0 0 44px var(--mint)}
+body[data-layout="paper"] header::before{background:rgba(255,252,244,.92);border-color:rgba(60,50,35,.2)}
+body[data-layout="paper"] .card{background-color:rgba(255,252,244,.96)}
+body[data-layout="hud"] header{min-height:34vh}
+body[data-layout="hud"] header::before{clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px);border-radius:0}
+body[data-layout="minimal"] header{min-height:auto}
+body[data-layout="minimal"] header::before{display:none}
+body[data-layout="minimal"] h1{font-size:clamp(36px,4.8vw,56px)}
+body[data-layout="minimal"] .logo{width:88px;height:88px}
+body[data-layout="cafe"] header::before{background:linear-gradient(140deg,rgba(146,96,52,.5),rgba(70,42,22,.45));border-radius:52px}
+body[data-layout="cafe"] .logo{border-radius:50%}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
