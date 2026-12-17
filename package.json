@@ -1,0 +1,52 @@
+{
+  "author": "말랑이",
+  "build": {
+    "appId": "kr.mallangi.antigravity-beginner",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042",
+      "oneClick": false,
+      "shortcutName": "안티그래비티 초짜 운전석"
+    },
+    "productName": "안티그래비티 초짜 운전석",
+    "win": {
+      "artifactName": "Antigravity-Beginner-Setup-${version}.exe",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        }
+      ],
+      "icon": "build/icon.ico"
+    }
+  },
+  "description": "안티그래비티 초짜 운전석 — 초보자도 쉽게 쓰는 작업 지휘 앱",
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^24.13.3"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "name": "antigravity-beginner",
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64",
+    "pack": "electron-builder --win dir --x64",
+    "start": "electron ."
+  },
+  "version": "2.0.0"
+}
