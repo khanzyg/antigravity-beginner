@@ -194,3 +194,94 @@ ipcMain.handle('check-update', async (e) => {
   await checkForUpdate(win);
   return { ok: true, version: app.getVersion() };
 });
+
+/* ===== 안티그래비티 채팅 내장 (agy CLI 헤드리스) =====
+   우리 앱이 안티그래비티인 것처럼: 명령은 여기서 보내고,
+   agy -p --output-format stream-json 결과를 실시간으로 긁어온다.
+   대화 이어가기는 conversation_id 로. */
+let agyProc = null;
+function findAgy() {
+  const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const candidates = [
+    path.join(local, 'agy', 'bin', 'agy.exe'),
+    path.join(local, 'Programs', 'agy', 'agy.exe'),
+    path.join(os.homedir(), '.local', 'bin', 'agy.exe'),
+    path.join(os.homedir(), '.local', 'bin', 'agy'),
+  ];
+  for (const c of candidates) { try { if (fs.existsSync(c)) return c; } catch (e) {} }
+  return 'agy'; // PATH에 있으면 이걸로 실행된다
+}
+ipcMain.handle('agy-check', async () => {
+  return new Promise(resolve => {
+    const p = spawn(findAgy(), ['--version'], { windowsHide: true });
+    let out = '';
+    p.stdout.on('data', d => out += d);
+    p.on('error', () => resolve({ ok: false }));
+    p.on('close', code => resolve({ ok: code === 0, version: out.trim() }));
+    setTimeout(() => { try { p.kill(); } catch (e) {} resolve({ ok: false }); }, 8000);
+  });
+});
+ipcMain.handle('agy-stop', () => {
+  if (agyProc) { try { agyProc.kill(); } catch (e) {} agyProc = null; return { ok: true }; }
+  return { ok: false };
+});
+ipcMain.handle('agy-send', async (e, payload) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const prompt = String(payload?.prompt || '').trim();
+  if (!prompt) return { ok: false, error: '보낼 내용이 비어 있어요.' };
+  if (agyProc) return { ok: false, error: '이미 작업 중이에요. 끝나면 보내주세요.' };
+  const args = ['-p', prompt, '--output-format', 'stream-json'];
+  if (payload?.conversationId) args.push('--conversation', String(payload.conversationId));
+  return new Promise(resolve => {
+    let buf = '', stderr = '', final = null, settled = false;
+    const done = (r) => { if (!settled) { settled = true; agyProc = null; resolve(r); } };
+    try {
+      agyProc = spawn(findAgy(), args, { cwd: workDir(), windowsHide: true });
+    } catch (err) {
+      return done({ ok: false, error: 'agy를 실행하지 못했어요: ' + err.message, notFound: true });
+    }
+    agyProc.stdout.setEncoding('utf8');
+    agyProc.stdout.on('data', chunk => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
+        if (!line) continue;
+        try {
+          const ev = JSON.parse(line);
+          if (win && !win.isDestroyed()) win.webContents.send('agy-event', ev);
+          if (ev.event === 'result') final = ev.result;
+        } catch (err) {
+          if (win && !win.isDestroyed()) win.webContents.send('agy-event', { event: 'raw', text: line });
+        }
+      }
+    });
+    agyProc.stderr.setEncoding('utf8');
+    agyProc.stderr.on('data', d => { stderr += d; });
+    agyProc.on('error', err => {
+      done({ ok: false, notFound: err.code === 'ENOENT',
+        error: err.code === 'ENOENT'
+          ? '안티그래비티 CLI(agy)가 아직 설치 안 돼 있어요.'
+          : '실행 오류: ' + err.message });
+    });
+    agyProc.on('close', code => {
+      if (final) {
+        done({ ok: final.status === 'SUCCESS', conversationId: final.conversation_id,
+               response: final.response || '', error: final.error || '' });
+      } else {
+        const auth = /auth|sign.?in|login/i.test(stderr);
+        done({ ok: false, auth,
+          error: auth
+            ? '안티그래비티 로그인이 필요해요. 한 번만 로그인하면 그다음부터는 바로 돼요.'
+            : (stderr.trim().slice(-400) || ('작업이 끝났는데 결과가 없어요 (코드 ' + code + ')')) });
+      }
+    });
+  });
+});
+ipcMain.handle('agy-login', async () => {
+  // 로그인용으로 agy를 터미널에서 한 번 열어준다 (사용자가 직접 로그인)
+  try {
+    spawn('cmd.exe', ['/c', 'start', 'cmd', '/k', findAgy()], { detached: true, windowsHide: false });
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
