@@ -13,6 +13,7 @@ function workDir() {
 
 function createWindow() {
   const win = new BrowserWindow({
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     width: 1240, height: 860, minWidth: 980, minHeight: 700,
     backgroundColor: '#070a18',
     autoHideMenuBar: true,
