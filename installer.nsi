@@ -2,11 +2,11 @@
 !include "MUI2.nsh"
 
 Name "안티그래비티 초짜 운전석"
-OutFile "dist/Antigravity-Beginner-Setup-2.3.1.exe"
+OutFile "dist/Antigravity-Beginner-Setup-2.3.2.exe"
 InstallDir "$LOCALAPPDATA\Programs\AntigravityBeginner"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-BrandingText "안티그래비티 초짜 운전석 2.3.1"
+BrandingText "안티그래비티 초짜 운전석 2.3.2"
 
 !define MUI_ICON "build/icon.ico"
 !define MUI_UNICON "build/icon.ico"
@@ -33,7 +33,7 @@ Section "설치"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityBeginner" "DisplayName" "안티그래비티 초짜 운전석"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityBeginner" "UninstallString" "$INSTDIR\Uninstall.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityBeginner" "DisplayVersion" "2.3.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityBeginner" "DisplayVersion" "2.3.2"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityBeginner" "Publisher" "말랑이"
 SectionEnd
 
