@@ -1530,12 +1530,34 @@ function paintAllow(){
   b.textContent=allowExec?'🟢 실행 허용 켜짐':'⚪ 실행 허용 꺼짐';
 }
 
+
+/* CHAT PERSIST — 껐다 켜도 대화 유지 */
+function saveChat(){
+  try{
+    const items=[...$('chatLog').querySelectorAll('.msg:not(.typingMsg)')].slice(-100)
+      .map(d=>({cls:d.className.replace('msg ',''),html:d.innerHTML}));
+    localStorage.setItem('agy-chat',JSON.stringify(items));
+  }catch(e){}
+}
+function loadChat(){
+  try{
+    const items=JSON.parse(localStorage.getItem('agy-chat')||'[]');
+    if(!items.length) return;
+    $('chatLog').innerHTML='';
+    items.forEach(it=>{
+      const d=document.createElement('div'); d.className='msg '+it.cls; d.innerHTML=it.html;
+      $('chatLog').appendChild(d);
+    });
+    chatScroll();
+  }catch(e){}
+}
+
 function addMsg(cls, text, who){
   const d=document.createElement('div'); d.className='msg '+cls;
   if(who){ const w=document.createElement('span'); w.className='who'; w.textContent=who; d.appendChild(w); }
   if(cls==='agent' && text){ const m=document.createElement('div'); m.innerHTML=mdLite(text); d.appendChild(m); }
   else d.appendChild(document.createTextNode(text));
-  $('chatLog').appendChild(d); chatScroll(); return d;
+  $('chatLog').appendChild(d); chatScroll(); if(text) saveChat(); return d;
 }
 const TOOL_LABELS={run_command:'명령 실행 중',write_to_file:'파일 쓰는 중',read_file:'파일 읽는 중',
   edit_file:'파일 고치는 중',search:'찾는 중',grep_search:'코드 찾는 중',list_dir:'폴더 살펴보는 중',
@@ -1636,7 +1658,7 @@ async function sendToAgy(prompt, displayText){
     }
     setState('done'); burst();
     document.querySelectorAll('.toolChip .spin').forEach(el=>el.remove());
-    addChoiceBar(r.response||streamText);
+    saveChat(); addChoiceBar(r.response||streamText);
     toast('✅ 안티그래비티가 일을 마쳤어요!');
   }else{
     setState('idle');
@@ -1666,7 +1688,7 @@ $('btnChatSend').onclick = ()=>{
 $('chatText').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnChatSend').click(); });
 $('btnChatStop').onclick = async ()=>{ await window.cockpit?.agyStop(); toast('🛑 멈추는 중…'); };
 
-renderTypes(); renderChips(); refresh(); loadHistory();
+renderTypes(); renderChips(); refresh(); loadHistory(); loadChat();
 $('allowToggle')?.addEventListener('click',()=>{
   allowExec=!allowExec; localStorage.setItem('agy-allow',allowExec?'1':'0'); paintAllow();
   toast(allowExec?'실행 허용을 켰어요. 명령·파일 작업이 자동으로 진행돼요.':'실행 허용을 껐어요. 작업 폴더 밖 명령은 거부될 수 있어요.');
