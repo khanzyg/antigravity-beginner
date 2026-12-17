@@ -231,6 +231,7 @@ ipcMain.handle('agy-send', async (e, payload) => {
   if (!prompt) return { ok: false, error: '보낼 내용이 비어 있어요.' };
   if (agyProc) return { ok: false, error: '이미 작업 중이에요. 끝나면 보내주세요.' };
   const args = ['-p', prompt, '--output-format', 'stream-json'];
+  if (payload?.allow !== false) args.push('--dangerously-skip-permissions');
   if (payload?.conversationId) args.push('--conversation', String(payload.conversationId));
   return new Promise(resolve => {
     let buf = '', stderr = '', final = null, settled = false;
