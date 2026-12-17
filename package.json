@@ -52,5 +52,5 @@
     "pack": "electron-builder --win dir --x64",
     "start": "electron ."
   },
-  "version": "2.3.2"
+  "version": "2.3.3"
 }
