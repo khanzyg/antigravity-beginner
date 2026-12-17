@@ -843,6 +843,23 @@ body[data-layout="paper"] .choiceBar{background:rgba(255,253,246,.9);border-colo
 body[data-layout="paper"] .choiceBtn{background:#fff;color:#3d3222;border-color:rgba(60,50,35,.25)}
 body[data-layout="paper"] .opinionRow input{background:#fff;color:#3d3222}
 
+
+/* ===== ALLOW TOGGLE + MARKDOWN ===== */
+.allowToggle{cursor:pointer;border:1px solid rgba(74,222,128,.5);border-radius:999px;
+  padding:9px 16px;font:inherit;font-weight:900;font-size:13.5px;color:#052e16;
+  background:linear-gradient(120deg,#4ade80,#5eead4);transition:.2s}
+.allowToggle.off{background:rgba(255,255,255,.07);color:var(--muted);border-color:var(--line)}
+.msg .md h3{font-size:19px;margin:14px 0 7px;letter-spacing:-.4px}
+.msg .md h4{font-size:16.5px;margin:12px 0 6px}
+.msg .md p{margin:7px 0}
+.msg .md ul{margin:7px 0;padding-left:22px}
+.msg .md li{margin:5px 0}
+.msg .md code{background:rgba(3,6,20,.5);border:1px solid var(--line-soft);border-radius:7px;
+  padding:1px 7px;font-size:.92em;word-break:break-all}
+.msg .md strong{color:#fff}
+body[data-layout="paper"] .msg .md strong{color:#3d3222}
+body[data-layout="paper"] .msg .md code{background:#fff3d6}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
@@ -951,6 +968,7 @@ body[data-layout="paper"] .opinionRow input{background:#fff;color:#3d3222}
   <section class="card chatCard" data-enter style="--d:.34s" id="chatCard">
     <div class="chatHead">
       <h2>💬 안티그래비티랑 바로 대화</h2>
+      <button class="allowToggle" id="allowToggle" title="켜면 명령 실행·파일 작업을 자동으로 허용해요">🟢 실행 허용 켜짐</button>
       <span class="live"><span class="liveDot" id="agyDot"></span><span id="agyStatus">연결 확인 중…</span></span>
     </div>
     <p class="hint">따로 열 필요 없어요. 여기서 시키면 안티그래비티가 일하고, 결과가 이 채팅창으로 바로 와요.</p>
@@ -1484,10 +1502,39 @@ let conversationId = null;
 try{ conversationId = localStorage.getItem('agy-conversation') || null; }catch(e){}
 let chatBusy = false, streamMsg = null, streamText = '';
 function chatScroll(){ const log=$('chatLog'); log.scrollTop = log.scrollHeight; }
+
+function mdLite(text){
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const inline=t=>esc(t)
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+  const lines=String(text).split('\n'); let html='',inUl=false;
+  for(const raw of lines){
+    const line=raw.trimEnd();
+    const li=line.match(/^\s*[-*]\s+(.*)$/);
+    if(li){ if(!inUl){html+='<ul>';inUl=true;} html+='<li>'+inline(li[1])+'</li>'; continue; }
+    if(inUl){html+='</ul>';inUl=false;}
+    const h=line.match(/^(#{1,4})\s+(.*)$/);
+    if(h){ const tag=h[1].length<=2?'h3':'h4'; html+='<'+tag+'>'+inline(h[2])+'</'+tag+'>'; continue; }
+    if(!line.trim()) continue;
+    html+='<p>'+inline(line)+'</p>';
+  }
+  if(inUl) html+='</ul>';
+  return '<div class="md">'+html+'</div>';
+}
+let allowExec = localStorage.getItem('agy-allow')!=='0';
+function paintAllow(){
+  const b=$('allowToggle'); if(!b) return;
+  b.classList.toggle('off',!allowExec);
+  b.textContent=allowExec?'🟢 실행 허용 켜짐':'⚪ 실행 허용 꺼짐';
+}
+
 function addMsg(cls, text, who){
   const d=document.createElement('div'); d.className='msg '+cls;
   if(who){ const w=document.createElement('span'); w.className='who'; w.textContent=who; d.appendChild(w); }
-  d.appendChild(document.createTextNode(text));
+  if(cls==='agent' && text){ const m=document.createElement('div'); m.innerHTML=mdLite(text); d.appendChild(m); }
+  else d.appendChild(document.createTextNode(text));
   $('chatLog').appendChild(d); chatScroll(); return d;
 }
 const TOOL_LABELS={run_command:'명령 실행 중',write_to_file:'파일 쓰는 중',read_file:'파일 읽는 중',
@@ -1543,7 +1590,7 @@ async function sendToAgy(prompt, displayText){
   $('btnChatSend').disabled=true; $('btnChatStop').style.display='';
   setState('working');
   $('chatCard').scrollIntoView({behavior:'smooth',block:'nearest'});
-  const r = await window.cockpit.agySend(prompt, conversationId);
+  const r = await window.cockpit.agySend(prompt, conversationId, allowExec);
   typing.remove();
   chatBusy=false; $('btnChatSend').disabled=false; $('btnChatStop').style.display='none';
   if(r.conversationId){
@@ -1586,6 +1633,11 @@ $('chatText').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnChatSend
 $('btnChatStop').onclick = async ()=>{ await window.cockpit?.agyStop(); toast('🛑 멈추는 중…'); };
 
 renderTypes(); renderChips(); refresh(); loadHistory();
+$('allowToggle')?.addEventListener('click',()=>{
+  allowExec=!allowExec; localStorage.setItem('agy-allow',allowExec?'1':'0'); paintAllow();
+  toast(allowExec?'실행 허용을 켰어요. 명령·파일 작업이 자동으로 진행돼요.':'실행 허용을 껐어요. 작업 폴더 밖 명령은 거부될 수 있어요.');
+});
+paintAllow();
 </script>
 </body>
 </html>
