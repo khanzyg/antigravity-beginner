@@ -760,6 +760,40 @@ body[data-layout="minimal"] .logo{width:88px;height:88px}
 body[data-layout="cafe"] header::before{background:linear-gradient(140deg,rgba(146,96,52,.5),rgba(70,42,22,.45));border-radius:52px}
 body[data-layout="cafe"] .logo{border-radius:50%}
 
+
+/* ===== ALIGN FIX — 창 크기에 맞게 꽉 차고, 위치가 맞는 반응형 ===== */
+.wrap{max-width:min(1680px,100%);width:100%;margin:0 auto;
+  padding:22px clamp(16px,2.4vw,40px) calc(44px + env(safe-area-inset-bottom))}
+header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:clamp(18px,2.6vw,40px);min-height:0;padding:clamp(24px,3vw,44px) clamp(22px,3vw,48px);
+  margin-bottom:20px;flex-wrap:nowrap}
+header::before{inset:0;height:auto}
+.logo{width:clamp(104px,10vw,168px);height:clamp(104px,10vw,168px)}
+h1{font-size:clamp(40px,4.6vw,76px);letter-spacing:-2.5px;white-space:nowrap}
+.sub{font-size:clamp(15px,1.25vw,20px);max-width:46em}
+.status{margin-left:0;min-width:clamp(180px,15vw,240px);align-self:center}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr))}
+.types{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.steps{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.themeBar,.layoutBar{width:100%}
+.swatches,.layouts{justify-content:flex-end}
+@media(max-width:1100px){
+  header{grid-template-columns:auto minmax(0,1fr)}
+  .status{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:18px;text-align:left}
+  .orbWrap{margin:0}
+  h1{white-space:normal}
+}
+@media(max-width:640px){
+  header{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .status{justify-self:center}
+  .sub{margin-left:auto;margin-right:auto}
+  .swatches,.layouts{justify-content:center;margin-left:0}
+}
+body[data-layout="silk"] header{justify-content:stretch;text-align:left}
+body[data-layout="minimal"] .wrap{max-width:min(1280px,100%)}
+body[data-layout="hud"] .wrap{max-width:min(1800px,100%)}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
@@ -812,8 +846,8 @@ body[data-layout="cafe"] .logo{border-radius:50%}
   <div class="steps" data-enter style="--d:.14s">
     <div class="fill" id="stepFill"></div>
     <div class="step" id="step1"><span class="n">1</span>작업 종류를 고르고, 하고 싶은 일을 적어요</div>
-    <div class="step" id="step2"><span class="n">2</span>“프롬프트 복사”를 눌러요</div>
-    <div class="step" id="step3"><span class="n">3</span>안티그래비티를 열고 붙여넣기(Ctrl+V) 하면 끝</div>
+    <div class="step" id="step2"><span class="n">2</span>“바로 시키기”를 눌러요</div>
+    <div class="step" id="step3"><span class="n">3</span>아래 채팅창으로 결과가 바로 와요</div>
   </div>
 
   <div class="grid">
