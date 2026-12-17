@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('cockpit', {
   saveHistory: (items) => ipcRenderer.invoke('save-history', items),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   agyCheck: () => ipcRenderer.invoke('agy-check'),
-  agySend: (prompt, conversationId) => ipcRenderer.invoke('agy-send', { prompt, conversationId }),
+  agySend: (prompt, conversationId, allow) => ipcRenderer.invoke('agy-send', { prompt, conversationId, allow }),
   agyStop: () => ipcRenderer.invoke('agy-stop'),
   agyLogin: () => ipcRenderer.invoke('agy-login'),
   onAgyEvent: (cb) => ipcRenderer.on('agy-event', (_e, ev) => cb(ev)),
