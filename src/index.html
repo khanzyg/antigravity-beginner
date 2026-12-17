@@ -584,6 +584,99 @@ button.act.primary,button.act.launch{background-size:220% 100%;animation:gradSli
 body[data-layout="paper"] .msg.agent{background:#fffdf6}
 body[data-layout="terminal"] .msg,body[data-layout="hud"] .msg,body[data-layout="swordsman"] .msg{border-radius:4px}
 
+
+/* ===== THEME FIX 2 — 느낌 고르면 색까지 통째로, 형태·배치·질감 전부 갈아엎기 ===== */
+/* 공통: 레이아웃마다 배경 연출 세기가 다르다 */
+body[data-layout="silk"] .blob{opacity:.16} body[data-layout="silk"] #dust{opacity:.25}
+body[data-layout="minimal"] .blob,body[data-layout="minimal"] #dust,body[data-layout="minimal"] #grain{display:none}
+body[data-layout="paper"] .blob{opacity:.08} body[data-layout="paper"] #dust{opacity:.15}
+body[data-layout="terminal"] .blob{opacity:.12} body[data-layout="cafe"] .blob{opacity:.34}
+
+/* 오뜨 직조소: 가운데 정렬, 좁고 우아하게, 금빛 얇은 선 */
+body[data-layout="silk"] header{justify-content:center;text-align:center}
+body[data-layout="silk"] .status{margin:0 auto}
+body[data-layout="silk"] .sub{margin-left:auto;margin-right:auto}
+body[data-layout="silk"] .grid{grid-template-columns:1fr 1fr;gap:26px}
+body[data-layout="silk"] .types{grid-template-columns:repeat(2,1fr)}
+body[data-layout="silk"] .card{border-top:2px solid var(--mint)}
+body[data-layout="silk"] h2{font-weight:500;letter-spacing:1px}
+body[data-layout="silk"] .msg{border-radius:6px}
+
+/* 검객: 붉은 베기 선, 기울어진 배치, 날카롭게 */
+body[data-layout="swordsman"] header{transform:skewX(-4deg)}
+body[data-layout="swordsman"] .card{border-left:4px solid var(--pink)}
+body[data-layout="swordsman"] h2{font-style:italic;text-transform:uppercase;letter-spacing:1px}
+body[data-layout="swordsman"] .grid{grid-template-columns:1.25fr .75fr}
+body[data-layout="swordsman"] .step.now{transform:translateX(6px)}
+body[data-layout="swordsman"] .msg.me{background:linear-gradient(130deg,#f8fafc,#cbd5e1)}
+
+/* 캔디팝: 카드가 살짝 기울고 통통, 전부 둥글게 */
+body[data-layout="candy"] .grid .card:first-child{transform:rotate(-.6deg)}
+body[data-layout="candy"] .grid .card:last-child{transform:rotate(.6deg)}
+body[data-layout="candy"] h2{font-size:24px;letter-spacing:-1px}
+body[data-layout="candy"] .msg{border-radius:26px}
+body[data-layout="candy"] .chatInput input,body[data-layout="candy"] .chatInput button{border-radius:999px}
+body[data-layout="candy"] .kpi{border-radius:24px}
+
+/* 레트로 터미널: 한 줄씩 쌓이는 콘솔 배치 */
+body[data-layout="terminal"] .grid{grid-template-columns:1fr}
+body[data-layout="terminal"] .types{grid-template-columns:repeat(3,1fr)}
+body[data-layout="terminal"] h2::before{content:"> "}
+body[data-layout="terminal"] .msg{font-family:"Consolas","Malgun Gothic",monospace}
+body[data-layout="terminal"] .msg.me{background:#052e16;color:#4ade80;border:1px solid #4ade80}
+body[data-layout="terminal"] .chatInput input,body[data-layout="terminal"] .chatInput button{border-radius:0}
+
+/* 네온 아케이드: 게임 화면처럼 테두리 번쩍 */
+body[data-layout="arcade"] .chatCard{border:2px solid var(--pink);box-shadow:0 0 28px var(--pink)}
+body[data-layout="arcade"] h2{text-shadow:2px 2px 0 var(--pink)}
+body[data-layout="arcade"] .msg{border:2px solid var(--line)}
+body[data-layout="arcade"] .types{grid-template-columns:repeat(3,1fr)}
+
+/* 종이 노트: 밝은 종이 + 줄노트 질감 + 잉크 글자 (읽힘 보장) */
+body[data-layout="paper"] .card{background-color:rgba(255,252,244,.96);
+  background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(120,90,40,.10) 31px 32px)}
+body[data-layout="paper"] .hint,body[data-layout="paper"] .sub{color:#6b6154}
+body[data-layout="paper"] .type b,body[data-layout="paper"] h2,body[data-layout="paper"] label.big{color:#2b2620}
+body[data-layout="paper"] .type span{color:#6b6154}
+body[data-layout="paper"] .chip{background:#fffdf6;color:#6b6154}
+body[data-layout="paper"] .toggle{background:#fffdf6;color:#2b2620}
+body[data-layout="paper"] .toggle span span{color:#6b6154}
+body[data-layout="paper"] pre#preview .sec{color:#b45309;text-shadow:none}
+body[data-layout="paper"] pre#preview .taskLine{color:#2b2620}
+body[data-layout="paper"] .msg.agent{color:#2b2620;border-color:rgba(60,50,35,.2)}
+body[data-layout="paper"] .msg.agent .who{color:#b45309}
+body[data-layout="paper"] .chatInput input{background:#fffdf6;color:#2b2620}
+body[data-layout="paper"] .kpi b{color:#2b2620}
+body[data-layout="paper"] .step{color:#6b6154}
+body[data-layout="paper"] .step.now,body[data-layout="paper"] .step.done{color:#2b2620}
+body[data-layout="paper"] .hist-item{color:#2b2620}
+body[data-layout="paper"] footer{color:#97897a}
+body[data-layout="paper"] .layoutBtn,body[data-layout="paper"] .themeBar .tlabel{color:#6b6154}
+body[data-layout="paper"] .layoutBtn.on{color:#fff}
+
+/* 우주선 관제실: 넓게, 각지게, 숫자 모노 */
+body[data-layout="hud"] .grid{grid-template-columns:1.3fr .7fr}
+body[data-layout="hud"] .types{grid-template-columns:repeat(2,1fr)}
+body[data-layout="hud"] h2{letter-spacing:2px;text-transform:uppercase;font-size:18px}
+body[data-layout="hud"] .msg{border-left:3px solid var(--cyan)}
+
+/* 미니멀: 연출 끄고 여백만 */
+body[data-layout="minimal"] .wrap{max-width:980px;padding-top:48px}
+body[data-layout="minimal"] .grid{grid-template-columns:1fr;gap:14px}
+body[data-layout="minimal"] .card::after{display:none}
+body[data-layout="minimal"] .logo::before,body[data-layout="minimal"] .logo::after{display:none}
+body[data-layout="minimal"] .msg{background:rgba(255,255,255,.05)}
+body[data-layout="minimal"] .themeBar,body[data-layout="minimal"] .layoutBar{background:transparent;border-color:rgba(255,255,255,.06)}
+
+/* 코지 카페: 따뜻한 나무 그라데이션, 아기자기 */
+body[data-layout="cafe"] .card{background:linear-gradient(160deg,rgba(92,58,32,.62),rgba(52,32,18,.66))}
+body[data-layout="cafe"] h2{letter-spacing:-.5px}
+body[data-layout="cafe"] .msg.agent{background:rgba(255,248,236,.12)}
+body[data-layout="cafe"] .types{grid-template-columns:repeat(3,1fr)}
+@media(max-width:980px){
+  body[data-layout="silk"] .grid,body[data-layout="swordsman"] .grid,body[data-layout="hud"] .grid{grid-template-columns:1fr}
+}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
@@ -1105,7 +1198,10 @@ function applyLayout(id,announce){
     b.setAttribute('aria-pressed',on);
   });
   try{ localStorage.setItem('cockpit-layout',t.id); }catch(e){}
-  if(announce) toast('🧩 느낌: '+t.name);
+  const MATCH={cockpit:'aurora',silk:'silk',swordsman:'swordsman',candy:'candy',terminal:'cyber',
+               arcade:'cyber',paper:'mono',hud:'ocean',minimal:'mono',cafe:'sunset'};
+  if(announce && MATCH[t.id]) applyTheme(MATCH[t.id],false);
+  if(announce) toast('🧩 느낌: '+t.name+' (색도 맞췄어요)');
 }
 function renderLayouts(){
   $('layouts').innerHTML=LAYOUTS.map(t=>
