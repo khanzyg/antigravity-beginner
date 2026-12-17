@@ -794,6 +794,30 @@ body[data-layout="silk"] header{justify-content:stretch;text-align:left}
 body[data-layout="minimal"] .wrap{max-width:min(1280px,100%)}
 body[data-layout="hud"] .wrap{max-width:min(1800px,100%)}
 
+
+/* ===== CHAT UI FIX — 말풍선·도구 칩을 작품답게 ===== */
+.chatLog{background:rgba(3,6,20,.38);border:1px solid var(--line-soft);border-radius:26px;
+  padding:22px;box-shadow:inset 0 2px 24px rgba(0,0,0,.35)}
+.msg{box-shadow:0 16px 40px rgba(0,0,0,.32)}
+.msg.agent{background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.045));
+  border:1px solid rgba(255,255,255,.16)}
+.msg.agent .who{display:flex;align-items:center;gap:7px;font-size:13px}
+.msg.typingMsg{width:fit-content;max-width:fit-content;padding:14px 20px 12px;border-radius:999px;
+  border-bottom-left-radius:8px}
+.msg.typingMsg .who{margin-bottom:2px}
+.typing{padding:2px 0 0}
+.toolChip{display:inline-flex;align-items:center;gap:9px;width:fit-content;
+  background:rgba(94,234,212,.10);border:1px solid rgba(94,234,212,.35);color:var(--text);
+  font-size:13.5px;font-weight:700;padding:9px 16px;border-radius:999px;
+  box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.toolChip .spin{width:13px;height:13px;border-radius:50%;flex:none;
+  border:2px solid rgba(94,234,212,.3);border-top-color:var(--mint);
+  animation:chipSpin .8s linear infinite}
+@keyframes chipSpin{to{transform:rotate(360deg)}}
+body[data-layout="paper"] .chatLog{background:rgba(255,253,246,.7)}
+body[data-layout="paper"] .toolChip{background:rgba(180,83,9,.10);border-color:rgba(180,83,9,.4);color:#7c4a12}
+body[data-layout="terminal"] .chatLog,body[data-layout="terminal"] .toolChip{border-radius:0}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
@@ -1441,9 +1465,22 @@ function addMsg(cls, text, who){
   d.appendChild(document.createTextNode(text));
   $('chatLog').appendChild(d); chatScroll(); return d;
 }
-function addToolChip(text){
-  const d=document.createElement('div'); d.className='toolChip'; d.textContent=text;
-  $('chatLog').appendChild(d); chatScroll();
+const TOOL_LABELS={run_command:'명령 실행 중',write_to_file:'파일 쓰는 중',read_file:'파일 읽는 중',
+  edit_file:'파일 고치는 중',search:'찾는 중',grep_search:'코드 찾는 중',list_dir:'폴더 살펴보는 중',
+  view_file:'파일 보는 중',browser:'브라우저 확인 중',web_search:'웹에서 찾는 중',ask_permission:'허락 기다리는 중'};
+let lastChip=null,lastChipName='',lastChipCount=0;
+function addToolChip(name){
+  const label=TOOL_LABELS[name]||'작업 중';
+  if(lastChip && lastChipName===name && lastChip.isConnected){
+    lastChipCount++;
+    lastChip.querySelector('.chipLabel').textContent=label+' ×'+lastChipCount;
+    chatScroll(); return;
+  }
+  lastChipName=name; lastChipCount=1;
+  const d=document.createElement('div'); d.className='toolChip';
+  d.innerHTML='<span class="spin"></span><span class="chipLabel"></span>';
+  d.querySelector('.chipLabel').textContent=label;
+  $('chatLog').appendChild(d); lastChip=d; chatScroll();
 }
 async function checkAgy(){
   if(!window.cockpit?.agyCheck){ $('agyStatus').textContent='앱에서만 연결돼요'; return; }
@@ -1457,7 +1494,7 @@ if(window.cockpit?.onAgyEvent){
     if(ev.event==='step_update'){
       const su=ev.step_update||{};
       if(su.step_type==='tool' && su.state==='ACTIVE' && su.tool_name){
-        addToolChip('🛠️ '+(su.tool_name)+' 하는 중…');
+        addToolChip(su.tool_name);
       }
       if(su.text_delta){
         if(!streamMsg){ streamText=''; streamMsg=addMsg('agent','','🚀 안티그래비티'); }
@@ -1466,7 +1503,7 @@ if(window.cockpit?.onAgyEvent){
         chatScroll();
       }
     }
-    if(ev.event==='raw' && ev.text) addToolChip(ev.text.slice(0,120));
+    if(ev.event==='raw' && ev.text) addMsg('agent', ev.text.slice(0,300), '🚀 안티그래비티');
   });
 }
 async function sendToAgy(prompt, displayText){
@@ -1474,7 +1511,7 @@ async function sendToAgy(prompt, displayText){
   if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return; }
   chatBusy=true; streamMsg=null; streamText='';
   addMsg('me', displayText || prompt);
-  const typing=addMsg('agent','','🚀 안티그래비티');
+  const typing=addMsg('agent','','🚀 안티그래비티'); typing.classList.add('typingMsg'); lastChip=null; lastChipName='';
   typing.childNodes[1].remove();
   const t=document.createElement('span'); t.className='typing'; t.innerHTML='<i></i><i></i><i></i>';
   typing.appendChild(t); chatScroll();
