@@ -867,6 +867,7 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
   #cursorGlow{display:none}
 }
 </style>
+<link rel="stylesheet" href="visual-worlds.css">
 </head>
 <body data-state="idle" data-theme="aurora" data-layout="cockpit">
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -874,7 +875,16 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
 <canvas id="dust" aria-hidden="true"></canvas>
 <div id="grain" aria-hidden="true"></div>
 <div id="cursorGlow" aria-hidden="true"></div>
+<div class="cockpit-beacon" id="cockpitBeacon" aria-hidden="true"></div>
 <div class="wrap">
+  <div class="approval-dock" id="approvalDock" role="alert" aria-live="assertive" hidden>
+    <span class="ad-pulse" aria-hidden="true"></span>
+    <div class="ad-copy">
+      <strong>승인 대기 중</strong>
+      <span id="approvalDockText">안티그래비티가 확인을 기다리고 있어요. 아래 선택지를 보고 결정해 주세요.</span>
+    </div>
+    <button type="button" class="ad-btn" id="btnJumpApproval">확인하러 가기</button>
+  </div>
   <header data-enter style="--d:0s">
     <div class="logo"><img src="icon.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></div>
     <div>
@@ -885,6 +895,13 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
     <div class="status" role="status" aria-live="polite">
       <div class="orbWrap"><div class="ring"><i></i></div><div class="ring r2"><i></i></div><div class="orb" id="orb"></div></div>
       <b id="stateLabel">대기 중</b><span id="stateHint">일을 골라보세요</span>
+      <div class="state-rail" id="stateRail" aria-label="현재 상태 단계">
+        <span class="sr-pill" data-s="idle">대기</span>
+        <span class="sr-pill" data-s="thinking">생각</span>
+        <span class="sr-pill" data-s="working">작업</span>
+        <span class="sr-pill" data-s="approval">승인</span>
+        <span class="sr-pill" data-s="done">완료</span>
+      </div>
     </div>
   </header>
 
@@ -991,11 +1008,12 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="burst" id="burst" aria-hidden="true"></div>
 
+<script>window.__VISUAL_STAGE_V2__=true;</script>
 <script>
 /* ============ WebGL 셰이더 배경 (webgl-shader-fx / shader-procedural-bg)
    오로라 네뷸라 fbm + 별 + 마우스 글로우. 실패하면 CSS 그라데이션 폴백.
    animation-performance: DPR 상한, 숨김 탭 정지, reduced-motion 정지화면. ============ */
-(function(){
+if(!window.__VISUAL_STAGE_V2__)(function(){
   const canvas=document.getElementById('gl');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let gl=null;
@@ -1417,7 +1435,7 @@ catch(e){ applyLayout('cockpit',false); }
 
 
 /* ===== MASTERPIECE JS — 물리·입자·틸트·잔상 ===== */
-(function(){
+if(!window.__VISUAL_STAGE_V2__)(function(){
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* 제목 글자 분리 (kinetic-typography) — 스크린리더용 원문 유지 */
   const h1 = document.querySelector('h1');
@@ -1773,5 +1791,6 @@ $('allowToggle')?.addEventListener('click',()=>{
 });
 paintAllow();
 </script>
+<script src="visual-stage.js"></script>
 </body>
 </html>
