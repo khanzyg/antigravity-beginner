@@ -50,7 +50,8 @@
   "scripts": {
     "dist": "electron-builder --win nsis --x64",
     "pack": "electron-builder --win dir --x64",
-    "start": "electron ."
+    "start": "electron .",
+    "test": "electron scripts/smoke.js"
   },
-  "version": "2.5.2"
+  "version": "2.6.0"
 }

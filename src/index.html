@@ -931,7 +931,7 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
 
       <div class="toggles">
         <label class="toggle"><input type="checkbox" id="optDiagnose" checked><span class="switch"></span>
-          <span><b>🔍 진단 먼저 모드</b><span>바로 바꾸지 말고, 먼저 살펴보고 계획을 보여준 뒤 승인받고 실행하게 해요.</span></span></label>
+          <span><b>🔍 진단 먼저 모드</b><span id="optDiagnoseDesc">바로 바꾸지 말고, 먼저 살펴보고 계획을 보여준 뒤 승인받고 실행하게 해요.</span></span></label>
         <label class="toggle"><input type="checkbox" id="optSafe" checked><span class="switch"></span>
           <span><b>🛡️ 안전 모드</b><span>삭제·결제·계정 변경·비밀번호 입력은 승인 없이 절대 하지 않게 막아요.</span></span></label>
         <label class="toggle"><input type="checkbox" id="optSave" checked><span class="switch"></span>
@@ -969,7 +969,9 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
     <div class="chatHead">
       <h2>💬 안티그래비티랑 바로 대화</h2>
       <button class="allowToggle" id="allowToggle" title="켜면 명령 실행·파일 작업을 자동으로 허용해요">🟢 실행 허용 켜짐</button>
-      <span class="live"><span class="liveDot" id="agyDot"></span><span id="agyStatus">연결 확인 중…</span></span>
+      <button class="chip" id="btnNewChat" title="지금 대화를 지우고 처음부터 다시 시작해요">🆕 새 대화</button>
+      <span class="live"><span class="liveDot" id="agyDot"></span><span id="agyStatus" role="status">연결 확인 중…</span>
+        <button class="chip" id="agyAction" style="display:none"></button></span>
     </div>
     <p class="hint">따로 열 필요 없어요. 여기서 시키면 안티그래비티가 일하고, 결과가 이 채팅창으로 바로 와요.</p>
     <div class="chatLog" id="chatLog">
@@ -983,7 +985,8 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
   </section>
 
   <footer data-enter style="--d:.36s">이 앱은 지시문을 만들어 주는 운전석이에요. 실제 작업은 안티그래비티가 합니다.<br>
-  토큰·비밀번호는 이 앱에 넣지 마세요. 로그인은 안티그래비티에서 직접 하세요.</footer>
+  토큰·비밀번호는 이 앱에 넣지 마세요. 로그인은 안티그래비티에서 직접 하세요.<br>
+  <span id="appVer">버전 확인 중…</span> <button class="chip" id="btnUpdate">🔄 업데이트 확인</button></footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="burst" id="burst" aria-hidden="true"></div>
@@ -1161,6 +1164,7 @@ function burst(){
   }
 }
 
+function execAllowed(){ try{ return localStorage.getItem('agy-allow')!=='0'; }catch(e){ return true; } }
 function buildPrompt(){
   const task = $('task').value.trim() || '(여기에 하고 싶은 일을 적어주세요)';
   const lines = [];
@@ -1172,8 +1176,15 @@ function buildPrompt(){
   lines.push('[작업 방식]');
   lines.push('- 나는 초보자야. 어려운 용어는 쉬운 말로 풀어서 설명해줘.');
   lines.push('- ' + current.guide);
+  const allow = execAllowed();
   if ($('optDiagnose').checked)
-    lines.push('- 진단 먼저: 바로 실행하지 말고, 현재 상태를 살펴본 뒤 할 일 계획을 보여주고 내 승인을 기다려줘.');
+    lines.push(allow
+      ? '- 진단 먼저: 현재 상태를 먼저 살펴보고 할 일 계획을 짧게 알려준 뒤, 내 승인을 기다리지 말고 바로 이어서 실행해줘.'
+      : '- 진단 먼저: 바로 실행하지 말고, 현재 상태를 살펴본 뒤 할 일 계획을 보여주고 내 승인을 기다려줘.');
+  // 종류별 안내문에 "승인받고"가 들어 있어서, 실행 허용이 켜져 있으면 다시 묻지 않게 덮어쓴다
+  if (allow)
+    lines.push('- 실행 허용이 켜져 있어. 위에 "승인받고"라고 적힌 단계도 다시 묻지 말고 진행해줘.'
+      + ($('optSafe').checked ? ' 단, 아래 [금지사항]의 삭제·결제·계정 변경·비밀번호 입력만은 예외야.' : ''));
   if ($('optSave').checked)
     lines.push('- 결과물은 문서 폴더의 "초짜운전석 작업" 폴더에 파일로 저장하고, 저장 경로를 알려줘.');
   lines.push('- 끝나면 무엇을 했는지, 결과가 어디 있는지 짧게 정리해줘.');
@@ -1351,10 +1362,18 @@ catch(e){ applyTheme('aurora',false); }
 /* 자동 업데이트 알림 */
 if(window.cockpit && window.cockpit.onUpdate){
   window.cockpit.onUpdate((kind,info)=>{
-    if(kind==='available') toast('⬇️ 새 버전 '+info.version+' 받는 중…');
-    if(kind==='downloaded') toast('✅ 새 버전 준비 완료!');
+    const m={checking:'🔎 새 버전이 있는지 확인 중…',
+      none:'✅ 지금이 최신 버전이에요 ('+info.version+')',
+      available:'⬇️ 새 버전 '+info.version+' 받는 중…',
+      downloaded:'✅ 새 버전 '+info.version+' 준비 완료!',
+      error:'⚠️ 업데이트를 못 했어요: '+info.message+' — 잠시 뒤 “업데이트 확인”을 다시 눌러주세요.'}[kind];
+    if(m) toast(m);
   });
 }
+if(window.cockpit?.appVersion){
+  window.cockpit.appVersion().then(v=>{ $('appVer').textContent='지금 버전 '+v; });
+  $('btnUpdate').onclick=()=>window.cockpit.checkUpdate();
+}else{ $('appVer').textContent=''; $('btnUpdate').style.display='none'; }
 
 
 /* ===== 레이아웃 테마 10종 — 색이 아니라 완전히 다른 느낌 ===== */
@@ -1528,17 +1547,27 @@ function paintAllow(){
   const b=$('allowToggle'); if(!b) return;
   b.classList.toggle('off',!allowExec);
   b.textContent=allowExec?'🟢 실행 허용 켜짐':'⚪ 실행 허용 꺼짐';
+  $('optDiagnoseDesc').textContent=allowExec
+    ?'먼저 살펴보고 계획을 알려준 뒤, 다시 묻지 않고 바로 실행하게 해요. (실행 허용 켜짐)'
+    :'바로 바꾸지 말고, 먼저 살펴보고 계획을 보여준 뒤 승인받고 실행하게 해요.';
+  refresh();
 }
 
 
 /* CHAT PERSIST — 껐다 켜도 대화 유지 */
+let saveWarned=false, saveTimer=null;
 function saveChat(){
   try{
     const items=[...$('chatLog').querySelectorAll('.msg:not(.typingMsg)')].slice(-100)
-      .map(d=>({cls:d.className.replace('msg ',''),html:d.innerHTML}));
-    localStorage.setItem('agy-chat',JSON.stringify(items));
-  }catch(e){}
+      .map(d=>({cls:d.className.replace('msg ',''),html:d.innerHTML,raw:d.dataset.raw||''}));
+    localStorage.setItem('agy-chat',JSON.stringify(items)); saveWarned=false;
+  }catch(e){
+    if(!saveWarned){ saveWarned=true; toast('⚠️ 대화를 저장하지 못했어요. “새 대화”로 비우면 다시 저장돼요.'); }
+  }
 }
+// 답이 흘러나오는 중에도 1초에 한 번은 저장한다 (중간에 꺼져도 남게)
+function saveChatSoon(){ if(saveTimer) return; saveTimer=setTimeout(()=>{ saveTimer=null; saveChat(); },1000); }
+addEventListener('beforeunload',saveChat);
 function loadChat(){
   try{
     const items=JSON.parse(localStorage.getItem('agy-chat')||'[]');
@@ -1546,16 +1575,20 @@ function loadChat(){
     $('chatLog').innerHTML='';
     items.forEach(it=>{
       const d=document.createElement('div'); d.className='msg '+it.cls; d.innerHTML=it.html;
+      if(it.raw) d.dataset.raw=it.raw;
       $('chatLog').appendChild(d);
     });
+    // 마지막이 안티그래비티의 질문이었다면 선택 버튼도 되살린다
+    const last=items[items.length-1];
+    if(last.cls==='agent' && last.raw) addChoiceBar(last.raw);
     chatScroll();
-  }catch(e){}
+  }catch(e){ toast('⚠️ 지난 대화를 불러오지 못했어요.'); }
 }
 
 function addMsg(cls, text, who){
   const d=document.createElement('div'); d.className='msg '+cls;
   if(who){ const w=document.createElement('span'); w.className='who'; w.textContent=who; d.appendChild(w); }
-  if(cls==='agent' && text){ const m=document.createElement('div'); m.innerHTML=mdLite(text); d.appendChild(m); }
+  if(cls==='agent' && text){ const m=document.createElement('div'); m.innerHTML=mdLite(text); d.appendChild(m); d.dataset.raw=text; }
   else d.appendChild(document.createTextNode(text));
   $('chatLog').appendChild(d); chatScroll(); if(text) saveChat(); return d;
 }
@@ -1576,12 +1609,33 @@ function addToolChip(name){
   d.querySelector('.chipLabel').textContent=label;
   $('chatLog').appendChild(d); lastChip=d; chatScroll();
 }
+let agyState='', agyChecking=false;
+const AGY_INSTALL='irm https://antigravity.google/cli/install.ps1 | iex';
 async function checkAgy(){
   if(!window.cockpit?.agyCheck){ $('agyStatus').textContent='앱에서만 연결돼요'; return; }
-  const r = await window.cockpit.agyCheck();
-  $('agyDot').classList.toggle('on', !!r.ok);
-  $('agyStatus').textContent = r.ok ? ('연결됨 '+(r.version||'')) : 'agy 설치·로그인 필요';
+  if(agyChecking) return; agyChecking=true;
+  $('agyStatus').textContent='연결 확인 중…';
+  let r; try{ r=await window.cockpit.agyCheck(); }catch(e){ r={state:'unknown'}; }
+  agyChecking=false;
+  agyState=r.state||(r.ok?'ok':'unknown');
+  $('agyDot').classList.toggle('on', agyState==='ok');
+  $('agyStatus').textContent={ok:'연결됨 '+(r.version||''),missing:'agy 설치가 필요해요',
+    login:'로그인이 필요해요',unknown:'연결을 확인하지 못했어요'}[agyState];
+  const a=$('agyAction');
+  a.style.display=agyState==='ok'?'none':'';
+  a.textContent={missing:'📋 설치 명령 복사',login:'🔑 로그인하기',unknown:'🔄 다시 확인'}[agyState]||'';
 }
+$('agyAction').onclick=async()=>{
+  if(agyState==='missing'){
+    await window.cockpit.copyText(AGY_INSTALL);
+    toast('📋 설치 명령을 복사했어요. PowerShell에 붙여넣고, 끝나면 이 창으로 돌아오세요.');
+  }else if(agyState==='login'){
+    const r=await window.cockpit.agyLogin();
+    toast(r.ok?'🔑 열린 창에서 로그인한 뒤 이 창으로 돌아오면 다시 확인해요.':'⚠️ 로그인 창을 못 열었어요: '+r.error);
+  }else checkAgy();
+};
+// 설치·로그인을 마치고 이 창으로 돌아오면 저절로 다시 확인
+addEventListener('focus',()=>{ if(agyState && agyState!=='ok') checkAgy(); });
 checkAgy();
 if(window.cockpit?.onAgyEvent){
   window.cockpit.onAgyEvent(ev=>{
@@ -1594,6 +1648,7 @@ if(window.cockpit?.onAgyEvent){
         if(!streamMsg){ streamText=''; streamMsg=addMsg('agent','','🚀 안티그래비티'); }
         streamText += su.text_delta;
         streamMsg.childNodes[1].innerHTML = mdLite(streamText);
+        streamMsg.dataset.raw = streamText; saveChatSoon();
         chatScroll();
       }
     }
@@ -1619,22 +1674,32 @@ function addChoiceBar(text){
   bar.innerHTML='<div class="cbTitle">👇 골라서 눌러주세요</div><div class="choiceBtns"></div>'+
     '<div class="opinionRow"><input placeholder="다른 의견이 있으면 여기 적어주세요"><button>의견 보내기</button></div>';
   const btns=bar.querySelector('.choiceBtns');
-  const lock=()=>bar.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const setLock=on=>bar.querySelectorAll('button,input').forEach(el=>el.disabled=on);
+  const pick=async(text,btn)=>{
+    if(!canSend()) return;                       // 작업 중이면 잠그지 않는다
+    setLock(true); if(btn) btn.textContent='✓ '+text;
+    const r=await sendToAgy(text,text);
+    if(!r || !r.ok || r.stopped){ setLock(false); if(btn) btn.textContent=text; }   // 실패·멈춤이면 다시 고를 수 있게
+  };
   choices.forEach(c=>{
     const b=document.createElement('button'); b.className='choiceBtn'; b.textContent=c;
-    b.onclick=()=>{ lock(); b.textContent='✓ '+c; sendToAgy(c,c); };
+    b.onclick=()=>pick(c,b);
     btns.appendChild(b);
   });
   const input=bar.querySelector('input'), sendBtn=bar.querySelector('.opinionRow button');
-  const sendOpinion=()=>{ const v=input.value.trim(); if(!v) return; lock(); sendToAgy(v,v); };
+  const sendOpinion=()=>{ const v=input.value.trim(); if(v) pick(v,null); };
   sendBtn.onclick=sendOpinion;
   input.addEventListener('keydown',e=>{ if(e.key==='Enter') sendOpinion(); });
   $('chatLog').appendChild(bar); chatScroll();
 }
 
+function canSend(){
+  if(chatBusy){ toast('⏳ 지금 작업 중이에요. 끝나면 보내주세요.'); return false; }
+  if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return false; }
+  return true;
+}
 async function sendToAgy(prompt, displayText){
-  if(chatBusy){ toast('⏳ 지금 작업 중이에요. 끝나면 보내주세요.'); return; }
-  if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return; }
+  if(!canSend()) return null;
   chatBusy=true; streamMsg=null; streamText='';
   addMsg('me', displayText || prompt);
   const typing=addMsg('agent','','🚀 안티그래비티'); typing.classList.add('typingMsg'); lastChip=null; lastChipName='';
@@ -1644,7 +1709,9 @@ async function sendToAgy(prompt, displayText){
   $('btnChatSend').disabled=true; $('btnChatStop').style.display='';
   setState('working');
   $('chatCard').scrollIntoView({behavior:'smooth',block:'nearest'});
-  const r = await window.cockpit.agySend(prompt, conversationId, allowExec);
+  let r;
+  try{ r = await window.cockpit.agySend(prompt, conversationId, allowExec); }
+  catch(e){ r={ ok:false, error:'보내는 중 오류가 났어요: '+(e&&e.message||e) }; }
   typing.remove();
   chatBusy=false; $('btnChatSend').disabled=false; $('btnChatStop').style.display='none';
   if(r.conversationId){
@@ -1655,6 +1722,7 @@ async function sendToAgy(prompt, displayText){
     if(!streamMsg && r.response) addMsg('agent', r.response, '🚀 안티그래비티');
     if(streamMsg && r.response && streamText.trim()!==r.response.trim()){
       streamMsg.childNodes[1].innerHTML = mdLite(r.response);
+      streamMsg.dataset.raw = r.response;
     }
     setState('done'); burst();
     document.querySelectorAll('.toolChip .spin').forEach(el=>el.remove());
@@ -1671,9 +1739,10 @@ async function sendToAgy(prompt, displayText){
       b.onclick=async()=>{ await window.cockpit.agyLogin(); toast('터미널에서 로그인하고 창을 닫아주세요.'); };
       $('chatLog').appendChild(b); chatScroll();
     }
-    checkAgy();
+    saveChat(); checkAgy();
   }
   streamMsg=null;
+  return r;
 }
 $('btnSendNow').onclick = ()=>{
   const task=$('task').value.trim();
@@ -1688,7 +1757,16 @@ $('btnChatSend').onclick = ()=>{
 $('chatText').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnChatSend').click(); });
 $('btnChatStop').onclick = async ()=>{ await window.cockpit?.agyStop(); toast('🛑 멈추는 중…'); };
 
+const chatWelcome=$('chatLog').innerHTML;
 renderTypes(); renderChips(); refresh(); loadHistory(); loadChat();
+$('btnNewChat').onclick=()=>{
+  if(chatBusy){ toast('⏳ 작업이 끝난 뒤에 새 대화를 시작할 수 있어요.'); return; }
+  if(!confirm('지금 대화를 지우고 새로 시작할까요?\n지운 대화는 되돌릴 수 없어요.')) return;
+  conversationId=null;
+  try{ localStorage.removeItem('agy-conversation'); localStorage.removeItem('agy-chat'); }catch(e){}
+  $('chatLog').innerHTML=chatWelcome; lastChip=null; lastChipName='';
+  toast('🆕 새 대화를 시작했어요.');
+};
 $('allowToggle')?.addEventListener('click',()=>{
   allowExec=!allowExec; localStorage.setItem('agy-allow',allowExec?'1':'0'); paintAllow();
   toast(allowExec?'실행 허용을 켰어요. 명령·파일 작업이 자동으로 진행돼요.':'실행 허용을 껐어요. 작업 폴더 밖 명령은 거부될 수 있어요.');

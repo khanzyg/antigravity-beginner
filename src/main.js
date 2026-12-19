@@ -138,7 +138,7 @@ function httpsJson(url) {
       let data = '';
       res.on('data', c => data += c);
       res.on('end', () => { try { resolve(JSON.parse(data)); } catch (e) { reject(e); } });
-    }).on('error', reject);
+    }).on('error', reject).setTimeout(15000, function () { this.destroy(new Error('응답이 너무 늦어요')); });
   });
 }
 function downloadFile(url, dest, redirects) {
@@ -151,49 +151,68 @@ function downloadFile(url, dest, redirects) {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
       const out = fs.createWriteStream(dest);
       res.pipe(out);
+      // 받다가 끊기면 영영 안 끝나서 다음 업데이트 확인까지 막히므로 반드시 실패로 끝낸다
+      res.on('aborted', () => { out.destroy(); reject(new Error('받는 중에 연결이 끊겼어요')); });
+      res.on('error', reject);
       out.on('finish', () => out.close(() => resolve(dest)));
       out.on('error', reject);
-    }).on('error', reject);
+    }).on('error', reject).setTimeout(30000, function () { this.destroy(new Error('받는 중에 응답이 멈췄어요')); });
   });
 }
-async function checkForUpdate(win) {
+let updateBusy = false;
+// manual=true(버튼으로 확인)면 결과를 전부 알리고, 자동 확인은 '확인 단계' 실패만 조용히 넘긴다(오프라인이 흔해서).
+async function checkForUpdate(win, manual) {
+  if (updateBusy) return;
+  updateBusy = true;
+  const say = (kind, info) => { if (win && !win.isDestroyed()) win.webContents.send('update-' + kind, info || {}); };
+  let stage = 'check', dest = '';
   try {
+    if (manual) say('checking');
     const rel = await httpsJson(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`);
-    if (!rel || !rel.tag_name) return;
+    if (!rel || !rel.tag_name) throw new Error((rel && rel.message) || '새 버전 정보를 읽지 못했어요');
     const latest = rel.tag_name.replace(/^v/, '');
     const current = app.getVersion();
-    if (cmpVer(latest, current) <= 0) return;
+    if (cmpVer(latest, current) <= 0) { if (manual) say('none', { version: current }); return; }
     const asset = (rel.assets || []).find(a => /Setup.*\.exe$/i.test(a.name));
-    if (!asset) return;
-    if (win && !win.isDestroyed()) win.webContents.send('update-available', { version: latest });
-    const dest = path.join(app.getPath('temp'), asset.name);
+    if (!asset) throw new Error(`새 버전 ${latest}에 설치 파일이 아직 없어요`);
+    stage = 'download';
+    say('available', { version: latest });
+    dest = path.join(app.getPath('temp'), asset.name);
     await downloadFile(asset.browser_download_url, dest);
-    if (win && !win.isDestroyed()) win.webContents.send('update-downloaded', { version: latest });
+    if (asset.size && fs.statSync(dest).size !== asset.size) throw new Error('내려받은 설치 파일이 온전하지 않아요');
+    say('downloaded', { version: latest });
     const choice = await dialog.showMessageBox(win, {
       type: 'info',
       title: '새 버전이 나왔어요',
-      message: `초짜 운전석 ${latest} 버전이 준비됐어요.`,
-      detail: '지금 업데이트하고 다시 열까요? 작업 기록과 테마는 그대로 남아요.',
+      message: `초짜 운전석 ${latest} 버전이 준비됐어요. (지금 ${current})`,
+      detail: '지금 업데이트하면 설치가 끝난 뒤 앱이 저절로 다시 열려요. 대화 기록과 테마는 그대로 남아요.',
       buttons: ['지금 업데이트', '나중에'],
       defaultId: 0, cancelId: 1
     });
     if (choice.response === 0) {
-      // NSIS 조용히 설치(/S) 후 앱 다시 실행
-      const child = spawn(dest, ['/S'], { detached: true, stdio: 'ignore' });
+      stage = 'install';
+      // NSIS 조용히 설치(/S) + 끝나면 앱 다시 실행(--force-run)
+      let failed = false;
+      const child = spawn(dest, ['/S', '--force-run'], { detached: true, stdio: 'ignore' });
+      child.on('error', err => { failed = true; say('error', { message: '설치 파일을 실행하지 못했어요: ' + err.message }); });
       child.unref();
-      setTimeout(() => app.quit(), 800);
+      setTimeout(() => { if (!failed) app.quit(); }, 800);
     }
-  } catch (e) { /* 업데이트 확인 실패는 조용히 넘어간다 */ }
+  } catch (e) {
+    if (dest && stage === 'download') { try { fs.unlinkSync(dest); } catch {} }
+    if (manual || stage !== 'check') say('error', { message: String(e && e.message || e) });
+  } finally { updateBusy = false; }
 }
 app.whenReady().then(() => {
   const win = BrowserWindow.getAllWindows()[0];
-  setTimeout(() => checkForUpdate(win), 4000);
+  setTimeout(() => checkForUpdate(win, false), 4000);
 });
 ipcMain.handle('check-update', async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  await checkForUpdate(win);
+  await checkForUpdate(win, true);
   return { ok: true, version: app.getVersion() };
 });
+ipcMain.handle('app-version', () => app.getVersion());
 
 /* ===== 안티그래비티 채팅 내장 (agy CLI 헤드리스) =====
    우리 앱이 안티그래비티인 것처럼: 명령은 여기서 보내고,
@@ -211,15 +230,30 @@ function findAgy() {
   for (const c of candidates) { try { if (fs.existsSync(c)) return c; } catch (e) {} }
   return 'agy'; // PATH에 있으면 이걸로 실행된다
 }
-ipcMain.handle('agy-check', async () => {
+function runAgy(args, ms) {
   return new Promise(resolve => {
-    const p = spawn(findAgy(), ['--version'], { windowsHide: true });
-    let out = '';
+    let out = '', err = '', settled = false, timer;
+    const done = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(Object.assign({ out, err }, r)); } };
+    let p;
+    try { p = spawn(findAgy(), args, { windowsHide: true }); } catch (e) { return done({ missing: true }); }
+    timer = setTimeout(() => { try { p.kill(); } catch (e) {} done({ timedOut: true }); }, ms);
     p.stdout.on('data', d => out += d);
-    p.on('error', () => resolve({ ok: false }));
-    p.on('close', code => resolve({ ok: code === 0, version: out.trim() }));
-    setTimeout(() => { try { p.kill(); } catch (e) {} resolve({ ok: false }); }, 8000);
+    p.stderr.on('data', d => err += d);
+    p.on('error', e => done({ missing: e.code === 'ENOENT' }));
+    p.on('close', code => done({ code }));
   });
+}
+// state: missing(설치 없음) / login(로그인 필요) / ok(연결됨) / unknown(확인 못 함)
+ipcMain.handle('agy-check', async () => {
+  const v = await runAgy(['--version'], 8000);
+  if (v.missing) return { ok: false, state: 'missing' };
+  if (v.code !== 0) return { ok: false, state: 'unknown' };
+  const version = v.out.trim();
+  // 로그인 여부는 계정 사용량 조회가 되는지로 본다 (agy에 별도 상태 명령이 없음)
+  const u = await runAgy(['usage'], 25000);
+  if (u.code === 0) return { ok: true, state: 'ok', version };
+  if (u.timedOut || /network|ENOTFOUND|ECONN|timed? ?out|dial tcp|offline|no such host/i.test(u.err + u.out)) return { ok: false, state: 'unknown', version };
+  return { ok: false, state: 'login', version };
 });
 let agyStopped=false;
 ipcMain.handle('agy-stop', () => {
@@ -283,9 +317,9 @@ ipcMain.handle('agy-send', async (e, payload) => {
   });
 });
 ipcMain.handle('agy-login', async () => {
-  // 로그인용으로 agy를 터미널에서 한 번 열어준다 (사용자가 직접 로그인)
+  // 터미널에서 agy login 을 열어준다 (사용자가 직접 로그인)
   try {
-    spawn('cmd.exe', ['/c', 'start', 'cmd', '/k', findAgy()], { detached: true, windowsHide: false });
+    spawn('cmd.exe', ['/c', 'start', '', 'cmd', '/k', findAgy(), 'login'], { detached: true, windowsHide: false });
     return { ok: true };
   } catch (e) { return { ok: false, error: e.message }; }
 });

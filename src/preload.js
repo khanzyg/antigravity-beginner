@@ -7,13 +7,14 @@ contextBridge.exposeInMainWorld('cockpit', {
   loadHistory: () => ipcRenderer.invoke('load-history'),
   saveHistory: (items) => ipcRenderer.invoke('save-history', items),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  appVersion: () => ipcRenderer.invoke('app-version'),
   agyCheck: () => ipcRenderer.invoke('agy-check'),
   agySend: (prompt, conversationId, allow) => ipcRenderer.invoke('agy-send', { prompt, conversationId, allow }),
   agyStop: () => ipcRenderer.invoke('agy-stop'),
   agyLogin: () => ipcRenderer.invoke('agy-login'),
   onAgyEvent: (cb) => ipcRenderer.on('agy-event', (_e, ev) => cb(ev)),
   onUpdate: (cb) => {
-    ipcRenderer.on('update-available', (_e, info) => cb('available', info));
-    ipcRenderer.on('update-downloaded', (_e, info) => cb('downloaded', info));
+    ['checking', 'none', 'available', 'downloaded', 'error'].forEach(kind =>
+      ipcRenderer.on('update-' + kind, (_e, info) => cb(kind, info || {})));
   }
 });
