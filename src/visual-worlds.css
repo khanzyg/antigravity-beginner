@@ -163,6 +163,15 @@ pre#preview,
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
+/* var()로 만든 토큰은 선언한 자리에서 계산된다. :root에만 두면 테마(body[data-theme])가
+   강조색을 바꿔도 버튼이 오로라 색에 묶이므로, 테마가 걸리는 body에서 다시 계산한다. */
+body {
+  --bg: var(--ink);
+  --btn-primary-bg: linear-gradient(120deg, var(--accent-hi), var(--accent2-hi));
+  --btn-launch-bg: linear-gradient(120deg, var(--accent2-hi), var(--accent3-hi));
+  --gimbal-color: var(--accent-hi);
+}
+
 /* 10 Color Palettes — explicit high-luminance accents for guaranteed WCAG AA/AAA */
 body[data-theme="aurora"] {
   --ink: #050814;
@@ -2832,6 +2841,7 @@ body[data-layout="silk"] .types {
 body[data-layout="silk"] h1 {
   font-weight: 500;
   letter-spacing: 0.02em;
+  font-size: clamp(32px, 3.5vw, 44px); /* 68px면 제목이 두 줄로 꺾여 머리말이 화면을 먹는다 */
 }
 
 body[data-layout="silk"] .card h2 {

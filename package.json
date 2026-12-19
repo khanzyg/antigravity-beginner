@@ -53,5 +53,5 @@
     "start": "electron .",
     "test": "electron scripts/smoke.js"
   },
-  "version": "2.7.0"
+  "version": "2.7.1"
 }

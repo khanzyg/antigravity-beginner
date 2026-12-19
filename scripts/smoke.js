@@ -36,6 +36,7 @@ async function pageTest() {
   window.__delta = '스트리밍중간'; window.__delay = 1800; window.__next = { ok: true, response: Q };
   const sending = sendToAgy('x', 'x'); await sleep(1300);
   ok((localStorage.getItem('agy-chat') || '').includes('스트리밍중간'), '스트리밍 중 저장 안 됨');
+  ok([...document.querySelectorAll('#chatLog .msg.agent')].pop().innerText.includes('스트리밍중간'), '흘러나오는 답이 말풍선에 안 보임');
   await sending; window.__delta = ''; window.__delay = 100;
   const orig = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('quota'); };
   saveChat(); Storage.prototype.setItem = orig;

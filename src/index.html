@@ -1594,6 +1594,8 @@ function loadChat(){
     items.forEach(it=>{
       const d=document.createElement('div'); d.className='msg '+it.cls; d.innerHTML=it.html;
       if(it.raw) d.dataset.raw=it.raw;
+      // 2.7.0까지는 흘러나온 답이 화면에 안 그려진 채 저장됐다 — 원문이 남아 있으면 되살린다
+      if(it.raw && it.cls==='agent' && !d.querySelector('div')){ const m=document.createElement('div'); m.innerHTML=mdLite(it.raw); d.appendChild(m); }
       $('chatLog').appendChild(d);
     });
     // 마지막이 안티그래비티의 질문이었다면 선택 버튼도 되살린다
@@ -1606,7 +1608,8 @@ function loadChat(){
 function addMsg(cls, text, who){
   const d=document.createElement('div'); d.className='msg '+cls;
   if(who){ const w=document.createElement('span'); w.className='who'; w.textContent=who; d.appendChild(w); }
-  if(cls==='agent' && text){ const m=document.createElement('div'); m.innerHTML=mdLite(text); d.appendChild(m); d.dataset.raw=text; }
+  // 답변 말풍선은 글이 아직 없어도 본문 칸을 만든다 (흘러나오는 답을 여기에 채움 — 없으면 빈 말풍선이 된다)
+  if(cls==='agent'){ const m=document.createElement('div'); m.innerHTML=mdLite(text||''); d.appendChild(m); if(text) d.dataset.raw=text; }
   else d.appendChild(document.createTextNode(text));
   $('chatLog').appendChild(d); chatScroll(); if(text) saveChat(); return d;
 }
