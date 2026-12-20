@@ -581,6 +581,42 @@ button.act.primary,button.act.launch{background-size:220% 100%;animation:gradSli
 .chatInput button:active{transform:scale(.96)}
 .chatInput button:disabled{opacity:.45;cursor:wait}
 .chatInput button.stop{background:linear-gradient(120deg,#fda4af,#fb7185)}
+/* 지시문 다듬기 */
+.polishBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.polishAutoLbl{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.polishPanel{margin-top:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);
+  background:var(--input-bg,rgba(3,6,20,.58));color:var(--text)}
+.polishPanel[hidden],.polishPanel [hidden]{display:none!important}
+.polishHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+.polishHead #btnPolishFold{margin-left:auto}
+.polishSpin{width:15px;height:15px;border-radius:50%;flex:none;border:2px solid var(--line);
+  border-top-color:var(--mint);animation:chipSpin .8s linear infinite}
+#polishSec{color:var(--muted);font-variant-numeric:tabular-nums}
+.polishMsg{margin:8px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.polishWarn{margin:12px 0 0;padding:9px 12px;border-radius:10px;font-size:13.5px;
+  border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.12)}
+.polishCompare{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-top:12px}
+.polishCap{display:block;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px}
+#polishRaw{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:12px;
+  border:1px dashed var(--line);font-size:14.5px;line-height:1.6}
+#polishEdit{width:100%;min-height:280px;resize:vertical;border-radius:12px;border:1px solid var(--line);
+  background:var(--input-bg,rgba(3,6,20,.58));color:var(--text);padding:12px 14px;font:inherit;font-size:14px;line-height:1.6}
+@media(max-width:760px){.polishCompare{grid-template-columns:1fr}}
+.polishQ{margin-top:14px} .polishQ p{margin:0 0 7px;font-weight:800;font-size:14px}
+.polishOpts{display:flex;flex-wrap:wrap;gap:8px}
+.chip.polishOpt{cursor:pointer;font-size:13.5px;padding:8px 13px}
+.chip.polishOpt[aria-pressed="true"]{background:var(--accent-hi,var(--mint));color:var(--btn-ink,#04121a);border-color:transparent}
+.chip.polishOpt[aria-pressed="true"]::before{content:"✓ "}
+.polishWhy,.polishRules{margin-top:14px;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.polishWhy b,.polishRules b{display:block;color:var(--text);margin-bottom:4px}
+.polishRules ul{margin:0;padding-left:20px}
+.polishActs{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.polishPanel button:focus-visible,#polishToggle:focus-visible,#polishAuto:focus-visible,#polishEdit:focus-visible{
+  outline:3px solid var(--mint);outline-offset:2px}
+.polishedNote{margin-top:8px;font-weight:500;white-space:normal}
+.polishedNote summary{cursor:pointer;font-size:13px}
+.polishedNote pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.55;
+  margin:8px 0 0;max-height:320px;overflow:auto;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.4)}
 body[data-layout="paper"] .msg.agent{background:#fffdf6}
 body[data-layout="terminal"] .msg,body[data-layout="hud"] .msg,body[data-layout="swordsman"] .msg{border-radius:4px}
 
@@ -994,6 +1030,36 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
     <div class="chatLog" id="chatLog">
       <div class="msg agent"><span class="who">🚀 안티그래비티</span>안녕하세요! 위에 일을 적고 “바로 시키기”를 누르거나, 아래에 그냥 편하게 말 걸어주세요.</div>
     </div>
+    <div class="polishPanel" id="polishPanel" role="region" aria-label="지시문 다듬기" hidden>
+      <div class="polishHead">
+        <span class="polishSpin" id="polishSpin" aria-hidden="true"></span>
+        <b id="polishLive" role="status" aria-live="polite"></b><span id="polishSec"></span>
+        <button type="button" class="chip" id="btnPolishFold" aria-expanded="true" aria-controls="polishBody">접기</button>
+      </div>
+      <p class="polishMsg" id="polishMsg" hidden></p>
+      <div id="polishBody">
+        <p class="polishWarn" id="polishWarn" hidden></p>
+        <div class="polishCompare">
+          <div><span class="polishCap" id="polishRawCap">내가 쓴 말</span><div id="polishRaw" role="textbox" aria-readonly="true" aria-multiline="true" tabindex="0" aria-labelledby="polishRawCap"></div></div>
+          <div><label class="polishCap" for="polishEdit">전문가 지시문 (고칠 수 있어요)</label><textarea id="polishEdit" spellcheck="false"></textarea></div>
+        </div>
+        <div id="polishQs"></div>
+        <div class="polishWhy" id="polishWhy" hidden></div>
+        <div class="polishRules" id="polishRules"></div>
+      </div>
+      <div class="polishActs">
+        <button type="button" class="act primary" id="btnPolishSend">🚀 이 지시문으로 보내기</button>
+        <button type="button" class="act ghost" id="btnPolishRaw">원문 그대로 보내기</button>
+        <button type="button" class="act ghost" id="btnPolishRetry">🔄 다시 다듬기</button>
+        <button type="button" class="act ghost" id="btnPolishLogin">🔑 로그인 창 열기</button>
+        <button type="button" class="act ghost" id="btnPolishCancel">취소</button>
+        <button type="button" class="act ghost" id="btnPolishClose">취소</button>
+      </div>
+    </div>
+    <div class="polishBar">
+      <button type="button" class="allowToggle" id="polishToggle" aria-pressed="true" title="보내기 전에 편하게 쓴 말을 전문가 지시문으로 바꿔서 먼저 보여줘요">✨ 지시문으로 다듬기 켜짐</button>
+      <label class="polishAutoLbl"><input type="checkbox" id="polishAuto"> 미리보기 없이 바로 보내기</label>
+    </div>
     <div class="chatInput">
       <input id="chatText" type="text" placeholder="예) 바탕화면 사진 정리해줘 / 방금 거 이어서 해줘">
       <button id="btnChatSend">보내기</button>
@@ -1009,6 +1075,7 @@ body[data-layout="paper"] .msg .md code{background:#fff3d6}
 <div class="burst" id="burst" aria-hidden="true"></div>
 
 <script>window.__VISUAL_STAGE_V2__=true;</script>
+<script src="polish.js"></script>
 <script>
 /* ============ WebGL 셰이더 배경 (webgl-shader-fx / shader-procedural-bg)
    오로라 네뷸라 fbm + 별 + 마우스 글로우. 실패하면 CSS 그라데이션 폴백.
@@ -1208,13 +1275,19 @@ function buildPrompt(){
   lines.push('- 끝나면 무엇을 했는지, 결과가 어디 있는지 짧게 정리해줘.');
   lines.push('');
   lines.push('[금지사항]');
-  if ($('optSafe').checked){
-    lines.push('- 삭제·결제·계정 변경·비밀번호 입력은 내가 직접 "승인"이라고 하기 전에는 절대 하지 마.');
-    lines.push('- 백신·방화벽을 끄지 마. 모르는 파일은 지우지 말고 목록만 보여줘.');
-  }
-  lines.push('- 토큰·비밀번호를 묻거나 화면에 출력하지 마.');
-  lines.push('- 확인하지 않은 것을 완료했다고 말하지 마. 안 되면 안 된다고 솔직히 말해줘.');
+  forbidLines().forEach(l => lines.push('- ' + l));
   return lines.join('\n');
+}
+// [금지사항] 줄 (앞의 "- " 없이) — 바로 시키기와 다듬은 지시문이 같은 약속을 쓴다
+function forbidLines(){
+  const r = [];
+  if ($('optSafe').checked){
+    r.push('삭제·결제·계정 변경·비밀번호 입력은 내가 직접 "승인"이라고 하기 전에는 절대 하지 마.');
+    r.push('백신·방화벽을 끄지 마. 모르는 파일은 지우지 말고 목록만 보여줘.');
+  }
+  r.push('토큰·비밀번호를 묻거나 화면에 출력하지 마.');
+  r.push('확인하지 않은 것을 완료했다고 말하지 마. 안 되면 안 된다고 솔직히 말해줘.');
+  return r;
 }
 function renderPreview(text){
   const task=$('task').value.trim();
@@ -1247,7 +1320,7 @@ function refresh(){
   $('kpiHist').textContent=history.length.toLocaleString();
   refreshSteps();
   const has = $('task').value.trim().length > 0;
-  if (document.body.dataset.state !== 'done' && !copied)
+  if (document.body.dataset.state !== 'done' && !copied && !polishBusy())
     setState(has?'thinking':'idle', has?'생각 중':'대기 중', has?'지시문 조립 중이에요':'일을 골라보세요');
 }
 
@@ -1264,7 +1337,7 @@ function renderTypes(popId){
 }
 function renderChips(){
   $('chips').innerHTML = current.examples.map(e=>`<button class="chip" title="${esc(e)}">💡 ${esc(e)}</button>`).join('');
-  document.querySelectorAll('.chip').forEach((c,i)=> c.onclick=()=>{ $('task').value=current.examples[i]; copied=false; refresh(); $('task').focus(); });
+  $('chips').querySelectorAll('.chip').forEach((c,i)=> c.onclick=()=>{ $('task').value=current.examples[i]; copied=false; refresh(); $('task').focus(); });
 }
 function renderHistory(){
   const el=$('historyList');
@@ -1538,6 +1611,11 @@ if(!window.__VISUAL_STAGE_V2__)(function(){
 let conversationId = null;
 try{ conversationId = localStorage.getItem('agy-conversation') || null; }catch(e){}
 let chatBusy = false, streamMsg = null, streamText = '';
+// 지시문 다듬기 상태: null 또는 {seq, raw, source:'chat'|'task', phase:'working'|'ready'|'error', ...}
+let polish = null, polishSeq = 0;
+let polishOn = localStorage.getItem('agy-polish')!=='0';
+let polishAuto = localStorage.getItem('agy-polish-auto')==='1';
+function polishBusy(){ return !!polish && (polish.phase==='working' || polish.phase==='ready'); }
 function chatScroll(){ const log=$('chatLog'); log.scrollTop = log.scrollHeight; }
 
 function mdLite(text){
@@ -1719,10 +1797,19 @@ function canSend(){
   if(!window.cockpit?.agySend){ toast('앱에서만 보낼 수 있어요.'); return false; }
   return true;
 }
-async function sendToAgy(prompt, displayText){
+const AGY_HELP_INSTALL='\n\n설치 방법: PowerShell을 열고 아래 한 줄을 붙여넣으면 돼요.\n'+AGY_INSTALL;
+const AGY_HELP_LOGIN='\n\n아래 “로그인 창 열기”를 누르면 터미널이 열려요. 거기서 한 번만 로그인하고 창을 닫은 뒤, 다시 보내주세요.';
+// polished가 있으면 말풍선에는 원문을 두고, 실제로 보낸 지시문은 접어서 붙인다 (textContent로만 넣는다)
+async function sendToAgy(prompt, displayText, polished){
   if(!canSend()) return null;
   chatBusy=true; streamMsg=null; streamText='';
-  addMsg('me', displayText || prompt);
+  const me=addMsg('me', displayText || prompt);
+  if(polished){
+    const det=document.createElement('details'); det.className='polishedNote';
+    const sum=document.createElement('summary'); sum.textContent='✨ 다듬어서 보낸 지시문 보기';
+    const pre=document.createElement('pre'); pre.textContent=polished;
+    det.append(sum,pre); me.appendChild(det); saveChat();
+  }
   const typing=addMsg('agent','','🚀 안티그래비티'); typing.classList.add('typingMsg'); lastChip=null; lastChipName='';
   typing.childNodes[1].remove();
   const t=document.createElement('span'); t.className='typing'; t.innerHTML='<i></i><i></i><i></i>';
@@ -1752,8 +1839,8 @@ async function sendToAgy(prompt, displayText){
   }else{
     setState('idle');
     let msg = r.error || '뭔가 막혔어요.';
-    if(r.notFound) msg += '\n\n설치 방법: PowerShell을 열고 아래 한 줄을 붙여넣으면 돼요.\nirm https://antigravity.google/cli/install.ps1 | iex';
-    if(r.auth) msg += '\n\n아래 “로그인 창 열기”를 누르면 터미널이 열려요. 거기서 한 번만 로그인하고 창을 닫은 뒤, 다시 보내주세요.';
+    if(r.notFound) msg += AGY_HELP_INSTALL;
+    if(r.auth) msg += AGY_HELP_LOGIN;
     addMsg('err', msg);
     if(r.auth){
       const b=document.createElement('button'); b.className='chip'; b.textContent='🔑 로그인 창 열기';
@@ -1765,13 +1852,198 @@ async function sendToAgy(prompt, displayText){
   streamMsg=null;
   return r;
 }
+/* ===== 지시문 다듬기 — 보내기 전에 전문가 지시문으로 바꿔서 보여준다 ===== */
+const POLISH_MIN_CHARS = 5;
+const POLISH_SLOW_SEC = 20;
+function paintPolishToggle(){
+  const b=$('polishToggle');
+  b.classList.toggle('off',!polishOn); b.setAttribute('aria-pressed',String(polishOn));
+  b.textContent=polishOn?'✨ 지시문으로 다듬기 켜짐':'✨ 지시문으로 다듬기 꺼짐';
+  $('polishAuto').checked=polishAuto;
+}
+function polishBlocked(){
+  if(!polishBusy()) return false;
+  toast(polish.phase==='working'?'✨ 지시문을 다듬는 중이에요. 끝나거나 취소한 뒤에 보내주세요.'
+    :'✨ 위에 준비된 지시문이 있어요. 먼저 보내거나 취소해 주세요.');
+  return true;
+}
+function polishCanStart(){
+  if(polishBlocked() || !canSend()) return false;
+  if(!window.cockpit?.agyPolish){ toast('앱에서만 다듬을 수 있어요.'); return false; }
+  return true;
+}
+// 최근 말풍선 4개 — 사용자 말풍선은 다듬은 글이 아니라 원래 쓴 말(첫 글자 노드)만
+function polishRecent(){
+  return [...$('chatLog').querySelectorAll('.msg.me,.msg.agent')].filter(d=>!d.classList.contains('typingMsg')).map(d=>{
+    const me=d.classList.contains('me'), w=d.querySelector('.who');
+    const text=me ? (d.childNodes[0]?.textContent||'') : (d.dataset.raw || d.textContent.slice(w?w.textContent.length:0));
+    return { who: me?'사용자':'안티그래비티', text: text.trim().slice(0,300) };
+  }).filter(m=>m.text).slice(-4);
+}
+function paintPolish(){
+  const p=polish, ph=p?p.phase:'idle';
+  $('polishPanel').hidden = ph==='idle';
+  if(ph==='idle') return;
+  const show=(id,on)=>{ $(id).hidden=!on; };
+  const live = ph==='working' ? '✨ 편하게 쓴 말을 전문가 지시문으로 다듬는 중…'
+    : ph==='error' ? '⚠️ 지시문을 다듬지 못했어요'
+    : p.folded ? '✨ 지시문 준비됨 · '+$('polishEdit').value.length.toLocaleString()+'자'
+    : '✨ 전문가 지시문이 준비됐어요. 읽어보고 고친 뒤 보내주세요.';
+  if($('polishLive').textContent!==live) $('polishLive').textContent=live;
+  show('polishSpin', ph==='working');
+  tickPolish();
+  if(ph==='error'){ $('polishMsg').textContent=p.error; show('polishMsg',true); }
+  show('btnPolishFold', ph==='ready');
+  $('btnPolishFold').setAttribute('aria-expanded',String(!p.folded));
+  $('btnPolishFold').textContent=p.folded?'펼치기':'접기';
+  show('polishBody', ph==='ready' && !p.folded);
+  show('btnPolishSend', ph==='ready');
+  show('btnPolishRaw', ph!=='working');
+  show('btnPolishRetry', ph!=='working');
+  show('btnPolishLogin', ph==='error' && !!p.auth);
+  show('btnPolishCancel', ph==='working');
+  show('btnPolishClose', ph!=='working');
+}
+function tickPolish(){
+  if(!polish || polish.phase!=='working'){ $('polishSec').textContent=''; if(polish?.phase!=='error') $('polishMsg').hidden=true; return; }
+  const sec=Math.floor((Date.now()-polish.started)/1000);
+  $('polishSec').textContent=sec+'초';
+  const slow=sec>=POLISH_SLOW_SEC;
+  if(slow && $('polishMsg').hidden) $('polishMsg').textContent='보통 30~60초쯤 걸려요. 기다리기 어려우면 “취소”를 누르고 쓴 말을 그대로 보내도 돼요.';
+  $('polishMsg').hidden=!slow;
+}
+function stopPolishTimer(){ if(polish) clearInterval(polish.timer); }
+// 패널을 닫고 평소 상태로 돌린다. restore면 채팅에 쓴 말을 입력칸에 되돌려 둔다
+function closePolish(restore){
+  if(!polish) return;
+  stopPolishTimer();
+  if(restore && polish.source==='chat' && !$('chatText').value.trim()) $('chatText').value=polish.raw;
+  polish=null; paintPolish();
+  setState('idle','대기 중','일을 골라보세요'); refresh();
+}
+async function startPolish(raw, source){
+  if(!polishCanStart()) return;
+  const seq=++polishSeq;
+  polish={ seq, raw, source, phase:'working', started:Date.now(), folded:false, answers:[], parsed:null };
+  const ctx={ type: source==='task' ? current.icon+' '+current.name+' — '+current.guide : '',
+    allow: allowExec, diagnose: $('optDiagnose').checked, save: $('optSave').checked, recent: polishRecent() };
+  polish.timer=setInterval(tickPolish,1000);
+  paintPolish();
+  setState('thinking','다듬는 중','편한 말을 전문가 지시문으로 바꾸고 있어요');
+  $('chatCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+  let r;
+  try{ r=await window.cockpit.agyPolish(Polish.buildPolishPrompt(raw,ctx)); }
+  catch(e){ r={ ok:false, error:'다듬는 중 오류가 났어요: '+(e&&e.message||e) }; }
+  if(!polish || polish.seq!==seq) return;   // 취소·닫기·다시 다듬기 뒤에 늦게 온 답은 버린다
+  stopPolishTimer();
+  if(r && r.cancelled){ closePolish(true); return; }
+  const text=r && r.ok ? String(r.text||'').trim() : '';
+  if(!text){
+    let msg=(r && r.error) || '다듬은 글이 비어 있어요.';
+    if(r && r.notFound) msg+=AGY_HELP_INSTALL;
+    if(r && r.auth) msg+=AGY_HELP_LOGIN;
+    Object.assign(polish,{ phase:'error', error:msg, auth:!!(r && r.auth) });
+    paintPolish(); setState('idle','대기 중','지시문을 다듬지 못했어요'); checkAgy();
+    return;
+  }
+  showPolished(text);
+}
+function showPolished(text){
+  const p=Polish.parsePolished(text);
+  polish.parsed=p;
+  $('polishRaw').textContent=polish.raw;
+  $('polishEdit').value=p.ok ? p.instruction : text;
+  if(p.ok && polishAuto && !p.questions.length && !chatBusy){ sendPolished(); return; }
+  $('polishWarn').hidden=p.ok;
+  $('polishWarn').textContent=p.ok ? '' : '⚠️ 결과에 빠진 칸이 있어요: '+p.missing.map(s=>'['+s+']').join(', ')
+    +'. 받은 글을 그대로 넣었으니 읽어보고 고치거나 “다시 다듬기”를 눌러주세요.';
+  renderPolishQs(p.questions);
+  const why=$('polishWhy'); why.replaceChildren(); why.hidden=!p.why;
+  if(p.why){ const b=document.createElement('b'); b.textContent='💡 이렇게 바꾼 이유'; why.append(b, p.why); }
+  const rules=$('polishRules'), ul=document.createElement('ul'), rb=document.createElement('b');
+  rb.textContent='🛡️ 앱이 항상 붙이는 약속';
+  forbidLines().forEach(l=>{ const li=document.createElement('li'); li.textContent=l; ul.appendChild(li); });
+  rules.replaceChildren(rb, ul);
+  polish.phase='ready'; paintPolish();
+  setState('thinking','지시문 준비됨','읽어보고 보내주세요');
+  $('polishPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+// 보기 버튼: 누르면 고르고, 다른 걸 누르면 바뀌고, 고른 걸 다시 누르면 풀린다. 작업 중이어도 막지 않는다
+function renderPolishQs(questions){
+  const box=$('polishQs'); box.replaceChildren();
+  questions.forEach((q,i)=>{
+    const g=document.createElement('div'); g.className='polishQ'; g.setAttribute('role','group');
+    const t=document.createElement('p'); t.id='polishQ'+i; t.textContent='Q'+(i+1)+'. '+q.q;
+    g.setAttribute('aria-labelledby',t.id);
+    const opts=document.createElement('div'); opts.className='polishOpts';
+    q.options.forEach(o=>{
+      const b=document.createElement('button'); b.type='button'; b.className='chip polishOpt';
+      b.textContent=o; b.setAttribute('aria-pressed','false');
+      b.onclick=()=>{
+        if(!polish) return;
+        const on=polish.answers[i]!==o; polish.answers[i]=on?o:undefined;
+        opts.querySelectorAll('.polishOpt').forEach(x=>x.setAttribute('aria-pressed',String(on && x===b)));
+      };
+      opts.appendChild(b);
+    });
+    g.append(t,opts); box.appendChild(g);
+  });
+}
+function sendPolished(){
+  if(!polish) return;
+  const ins=$('polishEdit').value.trim();
+  if(!ins){ toast('✍️ 지시문이 비어 있어요. 고쳐 쓰거나 “원문 그대로 보내기”를 눌러주세요.'); $('polishEdit').focus(); return; }
+  if(!canSend()) return;
+  const qs=polish.parsed?.questions||[];
+  const answers=qs.map((q,i)=>({ q:q.q, a:polish.answers[i] })).filter(x=>x.a);
+  const prompt=Polish.finalPrompt(ins, answers, forbidLines()), raw=polish.raw;
+  stopPolishTimer(); polish=null; paintPolish();
+  sendToAgy(prompt, raw, prompt);
+}
+$('btnPolishSend').onclick=sendPolished;
+$('btnPolishRaw').onclick=()=>{
+  if(!polish || !canSend()) return;
+  const { raw, source }=polish;
+  stopPolishTimer(); polish=null; paintPolish();
+  sendToAgy(source==='task' ? buildPrompt() : raw, raw);   // 다듬기를 껐을 때와 똑같이 보낸다
+};
+$('btnPolishRetry').onclick=()=>{
+  if(!polish || !canSend()) return;   // 못 보내는 때에 원문부터 지우지 않는다
+  const { raw, source }=polish;
+  stopPolishTimer(); polish=null;
+  startPolish(raw, source);
+};
+$('btnPolishCancel').onclick=()=>{
+  if(!polish) return;
+  window.cockpit?.agyPolishStop?.();
+  const src=polish.source; closePolish(true);
+  toast(src==='chat' ? '✨ 다듬기를 취소했어요. 쓴 말은 입력칸에 그대로 있어요.' : '✨ 다듬기를 취소했어요. 적은 일은 위에 그대로 있어요.');
+};
+$('btnPolishClose').onclick=()=>{ closePolish(true); toast('취소했어요. 아무것도 보내지 않았어요.'); };
+$('btnPolishLogin').onclick=async()=>{ await window.cockpit?.agyLogin(); toast('터미널에서 로그인하고 창을 닫은 뒤 “다시 다듬기”를 눌러주세요.'); };
+$('btnPolishFold').onclick=()=>{ if(!polish) return; polish.folded=!polish.folded; paintPolish(); };
+$('polishToggle').onclick=()=>{
+  polishOn=!polishOn; localStorage.setItem('agy-polish',polishOn?'1':'0'); paintPolishToggle();
+  toast(polishOn?'✨ 지시문 다듬기를 켰어요. 보내기 전에 전문가 지시문으로 바꿔서 먼저 보여드려요.':'지시문 다듬기를 껐어요. 쓴 말을 그대로 보내요.');
+};
+$('polishAuto').onchange=()=>{ polishAuto=$('polishAuto').checked; localStorage.setItem('agy-polish-auto',polishAuto?'1':'0'); };
+paintPolishToggle();
+
 $('btnSendNow').onclick = ()=>{
   const task=$('task').value.trim();
   if(!task){ toast('✍️ 먼저 하고 싶은 일을 적어주세요.'); $('task').focus(); return; }
+  if(polishBlocked()) return;
+  if(polishOn){ startPolish(task,'task'); return; }
   sendToAgy(buildPrompt(), task);
 };
 $('btnChatSend').onclick = ()=>{
   const v=$('chatText').value.trim(); if(!v) return;
+  if(polishBlocked()) return;
+  // shortcut: 5자 미만("응", "1번" 같은 짧은 대답)은 다듬지 않고 바로 보낸다. 짧은 새 지시가 자주 새면 기준을 바꾼다.
+  if(polishOn && v.length>=POLISH_MIN_CHARS){
+    if(!polishCanStart()) return;
+    $('chatText').value=''; startPolish(v,'chat'); return;
+  }
   $('chatText').value='';
   sendToAgy(v, v);
 };
@@ -1783,6 +2055,7 @@ renderTypes(); renderChips(); refresh(); loadHistory(); loadChat();
 $('btnNewChat').onclick=()=>{
   if(chatBusy){ toast('⏳ 작업이 끝난 뒤에 새 대화를 시작할 수 있어요.'); return; }
   if(!confirm('지금 대화를 지우고 새로 시작할까요?\n지운 대화는 되돌릴 수 없어요.')) return;
+  if(polish){ if(polish.phase==='working') window.cockpit?.agyPolishStop?.(); closePolish(false); }
   conversationId=null;
   try{ localStorage.removeItem('agy-conversation'); localStorage.removeItem('agy-chat'); }catch(e){}
   $('chatLog').innerHTML=chatWelcome; lastChip=null; lastChipName='';

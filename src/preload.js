@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('cockpit', {
   agyCheck: () => ipcRenderer.invoke('agy-check'),
   agySend: (prompt, conversationId, allow) => ipcRenderer.invoke('agy-send', { prompt, conversationId, allow }),
   agyStop: () => ipcRenderer.invoke('agy-stop'),
+  agyPolish: (prompt) => ipcRenderer.invoke('agy-polish', { prompt }),
+  agyPolishStop: () => ipcRenderer.invoke('agy-polish-stop'),
   agyLogin: () => ipcRenderer.invoke('agy-login'),
   onAgyEvent: (cb) => ipcRenderer.on('agy-event', (_e, ev) => cb(ev)),
   onUpdate: (cb) => {

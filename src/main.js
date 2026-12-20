@@ -316,6 +316,71 @@ ipcMain.handle('agy-send', async (e, payload) => {
     });
   });
 });
+/* ===== 지시문 다듬기 — 작업용 agy와 따로 도는 한 번짜리 호출 =====
+   계획 모드 + 빈 임시 폴더에서 돌려 파일을 건드리지 않게 하고,
+   중간 이벤트는 채팅창에 흘려보내지 않는다(결과 글만 돌려준다). */
+const POLISH_TIMEOUT_MS = 120000;
+let polishProc = null, polishFinish = null;
+ipcMain.handle('agy-polish', (_e, payload) => {
+  const prompt = String(payload?.prompt || '').trim();
+  if (!prompt) return { ok: false, error: '다듬을 내용이 비어 있어요.' };
+  // Windows 명령줄 한도(32,767자)를 넘으면 실행 자체가 안 된다
+  if (prompt.length > 30000) return { ok: false, error: '쓴 말이 너무 길어서 다듬을 수 없어요. 조금 줄이거나 “원문 그대로 보내기”를 눌러주세요.' };
+  if (polishProc) return { ok: false, error: '이미 지시문을 다듬는 중이에요. 끝나면 다시 해주세요.' };
+  return new Promise(resolve => {
+    let buf = '', stderr = '', final = null, settled = false, dir = '', p = null, timer = null;
+    const done = r => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      if (polishProc === p) { polishProc = null; polishFinish = null; }
+      try { if (dir) fs.rmSync(dir, { recursive: true, force: true }); } catch (err) {}
+      resolve(r);
+    };
+    try {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agb-polish-'));
+      p = spawn(findAgy(), ['-p', prompt, '--output-format', 'stream-json', '--mode', 'plan', '--effort', 'low'],
+        { cwd: dir, windowsHide: true });
+    } catch (err) {
+      return done({ ok: false, error: 'agy를 실행하지 못했어요: ' + err.message, notFound: err.code === 'ENOENT' });
+    }
+    polishProc = p; polishFinish = done;
+    timer = setTimeout(() => {
+      try { p.kill(); } catch (err) {}
+      done({ ok: false, timedOut: true, error: '다듬는 데 2분이 넘게 걸려서 멈췄어요. 다시 다듬거나, 쓴 말을 그대로 보내주세요.' });
+    }, POLISH_TIMEOUT_MS);
+    p.stdout.setEncoding('utf8');
+    p.stdout.on('data', chunk => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
+        if (!line) continue;
+        try { const ev = JSON.parse(line); if (ev.event === 'result') final = ev.result; } catch (err) {}
+      }
+    });
+    p.stderr.setEncoding('utf8');
+    p.stderr.on('data', d => { stderr += d; });
+    p.on('error', err => {
+      done({ ok: false, notFound: err.code === 'ENOENT',
+        error: err.code === 'ENOENT' ? '안티그래비티 CLI(agy)가 아직 설치 안 돼 있어요.' : '실행 오류: ' + err.message });
+    });
+    p.on('close', code => {
+      if (final && final.status === 'SUCCESS') return done({ ok: true, text: String(final.response || '') });
+      if (final) return done({ ok: false, error: final.error || '지시문을 다듬지 못했어요.' });
+      const auth = /auth|sign.?in|login/i.test(stderr);
+      done({ ok: false, auth,
+        error: auth
+          ? '안티그래비티 로그인이 필요해요. 한 번만 로그인하면 그다음부터는 바로 돼요.'
+          : (stderr.trim().slice(-400) || ('다듬기가 끝났는데 결과가 없어요 (코드 ' + code + ')')) });
+    });
+  });
+});
+ipcMain.handle('agy-polish-stop', () => {
+  if (!polishProc) return { ok: false };
+  try { polishProc.kill(); } catch (e) {}
+  if (polishFinish) polishFinish({ ok: false, cancelled: true, error: '다듬기를 취소했어요.' });
+  return { ok: true };
+});
 ipcMain.handle('agy-login', async () => {
   // 터미널에서 agy login 을 열어준다 (사용자가 직접 로그인)
   try {
