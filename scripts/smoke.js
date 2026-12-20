@@ -32,6 +32,46 @@ async function pageTest() {
   ok(btn.disabled && btn.textContent.startsWith('✓'), '성공 뒤 잠금 유지 안 됨');
   ok(conversationId === 'c1', '대화 번호 저장');
 
+  // 1-2. 선택지 인식 범위: 불릿·번호 목록, "계획 N 승인" (2026-12-20 실사용에서 버튼이 안 붙던 형식)
+  const same = (t, want, m) => ok(JSON.stringify(detectChoices(t)) === JSON.stringify(want), m + ' → ' + JSON.stringify(detectChoices(t)));
+  same('두 가지 계획을 세웠어요.\n\n- 계획 1 승인: 빠르게 고치기\n- 계획 2 승인: 꼼꼼히 다시 짜기', ['계획 1 승인', '계획 2 승인'], '불릿 + 계획 N 승인');
+  same('아래 중에서 골라주세요.\n* **계획 1 승인** — 빠르게\n* **계획 2 승인** — 꼼꼼히\n* 계획 3 승인', ['계획 1 승인', '계획 2 승인', '계획 3 승인'], '별표 불릿 + 굵은 계획 N 승인');
+  same('진행하려면 계획 1 승인 / 계획 2 승인 중 하나를 눌러주세요.', ['계획 1 승인', '계획 2 승인'], '한 줄 계획 N 승인');
+  same('1) 계획 1 승인\n2) 계획 2 승인', ['계획 1 승인', '계획 2 승인'], '번호 목록 + 계획 N 승인');
+  same('어느 쪽으로 할까요?\n1. 지금 바로 고치기\n   - 10분쯤 걸려요\n2. 원인부터 더 조사하기: 느리지만 안전', ['1번 지금 바로 고치기', '2번 원인부터 더 조사하기'], '굵지 않은 번호 목록');
+  same('한 일:\n- 파일 3개 정리\n- 폴더 생성\n\n다음은 어떻게 할까요?\n- 그대로 진행\n- 여기서 멈추기', ['그대로 진행', '여기서 멈추기'], '마지막 불릿 목록');
+  same('한 일을 정리했어요.\n- 파일 3개 정리\n- 폴더 생성\n- 이름 변경', [], '고르라는 말 없는 목록에 버튼이 붙음');
+  same('어떤 걸 고를까요?\n- 하나\n- 둘\n- 셋\n- 넷\n- 다섯', [], '5개 넘는 목록에 버튼이 붙음');
+  same(Q, ['A안 승인', 'B안 승인'], '기존 A안/B안 형식이 바뀜');
+  same('1. **빠르게**\n2. **꼼꼼히**', ['1번 빠르게', '2번 꼼꼼히'], '기존 굵은 번호 형식이 바뀜');
+  // 스크린샷과 같은 형식으로 버튼이 실제로 붙고, 눌렀을 때 잠금 규칙(2.6.0)이 그대로인지
+  addChoiceBar('계획을 두 개 준비했어요.\n\n- 계획 1 승인\n- 계획 2 승인');
+  const pb = [...[...document.querySelectorAll('.choiceBar')].pop().querySelectorAll('.choiceBtn')];
+  ok(pb.map(b => b.textContent).join() === '계획 1 승인,계획 2 승인', '불릿 계획 승인에 버튼이 안 붙음');
+  chatBusy = true; pb[0].click(); await sleep(30); chatBusy = false;
+  ok(!pb[0].disabled && !pb[1].disabled, '계획 버튼: 작업 중에 눌렀는데 잠김');
+  window.__next = { ok: false, error: 'boom' }; pb[0].click(); await sleep(250);
+  ok(!pb[0].disabled && pb[0].textContent === '계획 1 승인', '계획 버튼: 실패 뒤 안 풀림');
+  window.__lastPrompt = null; window.__next = { ok: true, response: '끝났어요' }; pb[1].click(); await sleep(250);
+  ok(window.__lastPrompt === '계획 2 승인' && pb[1].disabled && pb[1].textContent === '✓ 계획 2 승인', '계획 버튼: 눌러도 안 보내짐');
+
+  // 8. 사용량 위젯: 실제 값 표시 / 확인 불가
+  await loadUsage();
+  const rows = [...document.querySelectorAll('#usageRows .usageRow')].map(r => r.innerText.replace(/\s+/g, ' ').trim());
+  ok(rows.length === 4, '사용량 줄 수: ' + rows.length);
+  ok(rows[0] === '제미나이 모델 · 주간 한도 남은 양 96% 초기화까지 6일 21시간', '주간 줄: ' + rows[0]);
+  ok(rows[1] === '제미나이 모델 · 5시간 한도 남은 양 12% 초기화까지 4시간 32분', '5시간 줄: ' + rows[1]);
+  ok(rows[3] === '클로드·GPT 모델 · 5시간 한도 남은 양 100% 아직 안 썼어요 · 초기화 시간 정보 없음', '안 쓴 줄: ' + rows[3]);
+  ok(document.querySelectorAll('#usageRows .usageRow.low').length === 1, '20% 아래 경고색');
+  ok(document.querySelector('#usageRows [role=meter]').getAttribute('aria-valuenow') === '96' && $('usageNote').textContent.includes('실제 값'), '게이지 값·출처 표시');
+  ok(untilText(0) === '곧 초기화돼요' && untilText(32 * 60000) === '초기화까지 32분', '남은 시간 문구');
+  const realUsage = window.__usage;
+  for (const [u, word] of [[{ ok: false, reason: 'timeout' }, '25초'], [{ ok: true, raw: 'Gemini Models\t97%' }, '형식'], [{ ok: true, raw: '{"command":{"data":{"groups":[]}}}' }, '형식']]) {
+    window.__usage = u; $('btnUsageRefresh').click(); await sleep(30);
+    ok($('usageNote').textContent.startsWith('확인 불가') && $('usageNote').textContent.includes(word) && !document.querySelector('.usageRow'), '확인 불가 표시: ' + word);
+  }
+  window.__usage = realUsage; await loadUsage();
+
   // 6. 스트리밍 중 저장 / 저장 실패 알림 / 되살리기 / 새 대화
   window.__delta = '스트리밍중간'; window.__delay = 1800; window.__next = { ok: true, response: Q };
   const sending = sendToAgy('x', 'x'); await sleep(1300);

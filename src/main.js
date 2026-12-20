@@ -255,6 +255,14 @@ ipcMain.handle('agy-check', async () => {
   if (u.timedOut || /network|ENOTFOUND|ECONN|timed? ?out|dial tcp|offline|no such host/i.test(u.err + u.out)) return { ok: false, state: 'unknown', version };
   return { ok: false, state: 'login', version };
 });
+// 사용량 위젯: agy가 준 글자를 그대로 넘기고 계산은 화면에서 한다
+ipcMain.handle('agy-usage', async () => {
+  const u = await runAgy(['usage', '--json'], 25000);
+  if (u.missing) return { ok: false, reason: 'missing' };
+  if (u.timedOut) return { ok: false, reason: 'timeout' };
+  if (u.code !== 0) return { ok: false, reason: 'failed' };
+  return { ok: true, raw: u.out };
+});
 let agyStopped=false;
 ipcMain.handle('agy-stop', () => {
   if (agyProc) { agyStopped=true; try { agyProc.kill(); } catch (e) {} return { ok: true }; }

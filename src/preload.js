@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('cockpit', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   appVersion: () => ipcRenderer.invoke('app-version'),
   agyCheck: () => ipcRenderer.invoke('agy-check'),
+  agyUsage: () => ipcRenderer.invoke('agy-usage'),
   agySend: (prompt, conversationId, allow) => ipcRenderer.invoke('agy-send', { prompt, conversationId, allow }),
   agyStop: () => ipcRenderer.invoke('agy-stop'),
   agyPolish: (prompt) => ipcRenderer.invoke('agy-polish', { prompt }),

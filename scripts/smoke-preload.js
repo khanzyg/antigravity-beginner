@@ -1,4 +1,12 @@
 // 화면 자체 점검용 가짜 연결 (실제 agy를 부르지 않는다)
+// 2026-12-20 agy 1.6.1 `agy usage --json` 실제 출력에서 한도 부분만 남긴 것 (초기화 시각만 점검 시점 기준으로 바꾼다)
+window.__usage = { ok: true, raw: JSON.stringify({ status: 'SUCCESS', command: { name: 'usage', data: { groups: [
+  { name: 'Gemini Models', buckets: [
+    { id: 'gemini-weekly', name: 'Weekly Limit Remaining', window: 'weekly', remaining_fraction: 0.9678701162338257, reset_time: new Date(Date.now() + (6 * 24 + 21) * 3600000 - 30000).toISOString() },
+    { id: 'gemini-5h', name: 'Five Hour Limit Remaining', window: '5h', remaining_fraction: 0.1214804768562317, reset_time: new Date(Date.now() + (4 * 60 + 32) * 60000 - 30000).toISOString() }] },
+  { name: 'Claude and GPT models', buckets: [
+    { id: '3p-weekly', name: 'Weekly Limit Remaining', window: 'weekly', remaining_fraction: 1 },
+    { id: '3p-5h', name: 'Five Hour Limit Remaining', window: '5h', remaining_fraction: 1 }] }] } } }) };
 window.__next = { ok: true, response: '끝' }; window.__delay = 100; window.__agy = { ok: true, state: 'ok', version: '9.9' };
 // 다듬기 가짜 답: 6칸 + 질문 1개(보기 3개) + 바꾼 이유
 window.__polishSample = ['[배경]', '사용자가 바탕화면 사진을 정리하고 싶어 해. 사진 개수는 확인 필요: 몇 장인지.',
@@ -15,7 +23,7 @@ window.cockpit = {
   copyText: async () => true, openWorkFolder: async () => ({ ok: true, path: '' }), savePromptFile: async () => ({ ok: true }),
   launchAntigravity: async () => ({ ok: true }), loadHistory: async () => [], saveHistory: async () => true,
   checkUpdate: async () => ({ ok: true }), appVersion: async () => '9.9.9',
-  agyCheck: async () => window.__agy, agyStop: async () => ({ ok: true }), agyLogin: async () => ({ ok: true }),
+  agyCheck: async () => window.__agy, agyUsage: async () => window.__usage, agyStop: async () => ({ ok: true }), agyLogin: async () => ({ ok: true }),
   agyPolish: () => new Promise(r => {
     window.__polishCalls = (window.__polishCalls || 0) + 1; window.__polishPending = r;
     setTimeout(() => r(window.__polish), window.__polishDelay);
